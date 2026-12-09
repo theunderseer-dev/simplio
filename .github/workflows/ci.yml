@@ -20,6 +20,59 @@ jobs:
   verify:
     name: JVM Tests, Lint & Coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: "21"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Run JVM verification
+        run: >-
+          ./gradlew
+          check ktlintCheck detekt
+          :feature:attendance:koverVerify
+          :shared:koverVerify
+          :desktopApp:koverVerify
+          --stacktrace
+
+      - name: Generate coverage report
+        if: ${{ !cancelled() }}
+        run: ./gradlew :feature:attendance:koverXmlReport
+
+      - name: Run Firestore Rules tests
+        run: |
+          npm --prefix tools/firestore-rules ci
+          npm --prefix tools/firestore-rules test
+
+      - name: Run Firestore Emulator integration tests
+        run: >-
+          ./tools/firestore-rules/node_modules/.bin/firebase
+          --config firebase.rules-test.json
+          --project demo-simplio-upload
+          emulators:exec
+          --only firestore
+          "./gradlew :feature:attendance:desktopTest --tests '*EmulatorTest*' --rerun --stacktrace"
+
+  macos_desktop:
+    name: macOS Desktop JNI & Bundle
+    runs-on: macos-26
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -36,23 +89,18 @@ jobs:
         with:
           cache-provider: basic
 
-      - name: Run verification
-        run: >
-            ./gradlew
-            check ktlintCheck detekt
-            :feature:attendance:koverVerify
-            --refresh-dependencies
-            --info
-            --stacktrace
-
-      - name: Generate coverage report
-        if: ${{ !cancelled() }}
-        run: ./gradlew :feature:attendance:koverXmlReport
+      - name: Build macOS JNI, test, and package distributable
+        run: >-
+          ./gradlew
+          :desktopApp:compileMacAttendanceNotifications
+          :desktopApp:desktopTest
+          :desktopApp:createDistributable
+          --stacktrace
 
   ios:
     name: iOS Build & Tests
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
     defaults:
@@ -120,17 +168,16 @@ jobs:
         run: >-
           ./gradlew
           :iosApp:iosSimulatorArm64Test --device "$SIMULATOR_ID"
-          --tests '*IosFirebaseSessionStoreTest'
+          :shared:iosSimulatorArm64Test
           :feature:attendance:iosSimulatorArm64Test --device "$SIMULATOR_ID"
-          --tests '*AttendanceRoster*Test'
-          --tests '*IosAttendanceQuickActionsTest'
-          --tests '*IosRegistrationPickerTest'
-          --tests '*IosStudentSwipe*Test'
           --stacktrace
 
-      - name: Run detekt for iOS Attendance
+      - name: Run detekt for iOS source sets
         run: >-
           ./gradlew
           :feature:attendance:detektIosMainSourceSet
           :feature:attendance:detektIosTestSourceSet
+          :shared:detektIosMainSourceSet
+          :iosApp:detektIosMainSourceSet
+          :iosApp:detektIosTestSourceSet
           --stacktrace
