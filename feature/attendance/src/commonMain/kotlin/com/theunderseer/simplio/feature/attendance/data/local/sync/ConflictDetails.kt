@@ -9,22 +9,24 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
 /** Product details only; transport IDs and mutation metadata do not belong in the review UI. */
-internal fun conflictDetails(rows: List<AttendanceCloudDocument>, all: List<AttendanceCloudDocument>): List<String> {
+internal fun conflictDetails(rows: List<AttendanceCloudDocument>, all: List<AttendanceCloudDocument>): List<String> =
+    conflictDetails(rows, ConflictLookup(all))
+
+internal fun conflictDetails(rows: List<AttendanceCloudDocument>, lookup: ConflictLookup): List<String> {
     val live = rows.filter { !it.isDeleted }
     if (live.isEmpty()) return listOf("Deleted")
     val result = mutableListOf<String>()
     live.firstOrNull { it.type == SyncEntityType.STUDENT }?.let { student ->
         result += "Name: ${student.string("fullName")}"
-        val group = all.firstOrNull {
-            it.type == SyncEntityType.STUDENT_GROUP && it.cloudId == student.string("groupId")
-        }
+        val group = lookup.groupsById[student.string("groupId")]
         result += "Schedule entry: ${group?.takeIf { !it.isDeleted }?.string("name") ?: "Deleted schedule entry"}"
         result += "Note: ${student.string("note").ifBlank { "—" }}"
     }
+    val visitsByPackage = live.filter { it.type == SyncEntityType.ATTENDANCE }.groupBy { it.string("packageId") }
     live.filter { it.type == SyncEntityType.STUDENT_PACKAGE }.sortedWith(
         compareBy<AttendanceCloudDocument> { it.integer("purchasedOnEpochDay") }.thenBy { it.cloudId },
     ).forEach { pack ->
-        val visits = live.filter { it.type == SyncEntityType.ATTENDANCE && it.string("packageId") == pack.cloudId }
+        val visits = visitsByPackage[pack.cloudId].orEmpty()
             .sortedBy { it.integer("attendedOnEpochDay") }
         result += "Package: ${pack.string("packageName")}"
         result += "Purchased: ${LocalDate.fromEpochDays(pack.integer("purchasedOnEpochDay"))}"
@@ -45,7 +47,7 @@ internal fun conflictDetails(rows: List<AttendanceCloudDocument>, all: List<Atte
     live.filter { it.type == SyncEntityType.STUDENT_GROUP }.forEach { group ->
         result += "Schedule entry: ${group.string("name")}"
         (group.scheduleIds() ?: listOf(DefaultClassSchedule.ID)).forEach { id ->
-            val schedule = all.firstOrNull { it.type == SyncEntityType.CLASS_SCHEDULE && it.cloudId == id }
+            val schedule = lookup.schedulesById[id]
                 ?.takeUnless { it.isDeleted }?.toSchedule()
                 ?: DefaultClassSchedule.schedule.takeIf { it.id == id }
             result +=
@@ -74,12 +76,12 @@ internal fun conflictDetails(rows: List<AttendanceCloudDocument>, all: List<Atte
 
 internal fun classSessionSummaries(
     rows: List<AttendanceCloudDocument>,
-    all: List<AttendanceCloudDocument>,
+    lookup: ConflictLookup,
 ): List<SyncClassSessionSummary> = rows.filter {
     it.type == SyncEntityType.CLASS_SESSION && !it.isDeleted
 }.map { document ->
     val id = document.string("scheduleId")
-    val schedule = all.firstOrNull { it.type == SyncEntityType.CLASS_SCHEDULE && it.cloudId == id && !it.isDeleted }
+    val schedule = lookup.schedulesById[id]?.takeUnless { it.isDeleted }
         ?.toSchedule() ?: DefaultClassSchedule.schedule.also { require(it.id == id) }
     val slot = schedule.slots.single { it.id == document.cloudId.split(':')[1] }
     SyncClassSessionSummary(
