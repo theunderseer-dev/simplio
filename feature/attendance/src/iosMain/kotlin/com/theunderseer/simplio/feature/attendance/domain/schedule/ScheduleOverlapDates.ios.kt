@@ -2,6 +2,7 @@ package com.theunderseer.simplio.feature.attendance.domain.schedule
 
 import com.theunderseer.simplio.feature.attendance.domain.model.ClassSchedule
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -18,9 +19,10 @@ internal actual fun scheduleOverlapProbeDates(first: ClassSchedule, second: Clas
     sequence {
         val firstZone = TimeZone.of(first.timeZoneId)
         val secondZone = TimeZone.of(second.timeZoneId)
-        val zones = listOf(first, second).map { it.timeZoneId }.distinct().map { id ->
-            checkNotNull(NSTimeZone.timeZoneWithName(id))
-        }
+        val zones = listOf(firstZone, secondZone)
+            .filterNot { it is FixedOffsetTimeZone }
+            .distinctBy { it.id }
+            .map { zone -> checkNotNull(NSTimeZone.timeZoneWithName(zone.id)) }
         val historyStart = LocalDate(1800, 1, 1).atStartOfDayIn(TimeZone.UTC)
         val lower = maxOf(
             first.startsOn?.atStartOfDayIn(firstZone) ?: historyStart,
@@ -34,13 +36,15 @@ internal actual fun scheduleOverlapProbeDates(first: ClassSchedule, second: Clas
             second.endsOn?.plus(DatePeriod(days = 1))?.atStartOfDayIn(secondZone),
             cycleEnd,
         ).min()
+        val modernAnchor = LocalDate(2026, 1, 1).atStartOfDayIn(TimeZone.UTC)
         yieldAll(
             scheduleProbeWindows(firstZone, lower, upper) { cursor ->
                 val after = NSDate.dateWithTimeIntervalSince1970(cursor.epochSeconds.toDouble())
-                zones.mapNotNull { zone ->
+                val nextDst = zones.mapNotNull { zone ->
                     zone.nextDaylightSavingTimeTransitionAfterDate(after)?.timeIntervalSince1970?.toLong()
                         ?.let { Instant.fromEpochSeconds(it) }
                 }.minOrNull()
+                listOfNotNull(nextDst, modernAnchor.takeIf { cursor < it && it < upper }).minOrNull()
             },
         )
     }

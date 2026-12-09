@@ -117,6 +117,26 @@ class AttendanceScreenMarkAttendanceUiTest {
     }
 
     @Test
+    fun `closes attendance date picker without crashing when student is removed while open`() = runComposeUiTest {
+        val state = mutableStateOf(testStudentAttendanceUiState())
+        setContent {
+            AttendanceScreenForTest(state = state.value)
+        }
+
+        onNodeWithContentDescription("Mark Anna Smith present").performClick()
+        onNodeWithText("Select attendance date").assertIsDisplayed()
+
+        runOnIdle {
+            state.value = state.value.copy(
+                attendance = Attendance(emptyList()),
+                rows = emptyList(),
+            )
+        }
+
+        onNodeWithText("Select attendance date").assertDoesNotExist()
+    }
+
+    @Test
     fun `opens attendance date picker when pending check is clicked`() = runComposeUiTest {
         // Given
         val state = testStudentAttendanceUiState()
