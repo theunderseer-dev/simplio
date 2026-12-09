@@ -9,6 +9,8 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.writeStringUtf8
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -129,6 +131,24 @@ class FirestoreRestClientTest {
             },
         ) { client, manager ->
             sessions = manager
+            assertFailsWith<CancellationException> { client.commit(body) }
+        }
+    }
+
+    @Test
+    fun `cancellation while reading error body is rethrown`() = runTest {
+        val channel = ByteChannel(autoFlush = true)
+        channel.writeStringUtf8("{")
+        channel.cancel(CancellationException("Stream cancelled"))
+        withClient(
+            MockEngine {
+                respond(
+                    content = channel,
+                    status = HttpStatusCode.ServiceUnavailable,
+                    headers = jsonHeaders(),
+                )
+            },
+        ) { client, _ ->
             assertFailsWith<CancellationException> { client.commit(body) }
         }
     }

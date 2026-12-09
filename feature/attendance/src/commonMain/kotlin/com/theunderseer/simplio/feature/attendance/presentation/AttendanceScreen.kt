@@ -457,28 +457,35 @@ fun AttendanceScreen(
             }
 
             attendanceDatePickerStudentId?.let { studentId ->
-                val registeredStudent = state.attendance.entries.first { it.student.id == studentId }
-                val groupId = registeredStudent.student.groupId
-                StudentAttendanceDateDialog(
-                    registeredStudent = registeredStudent,
-                    initialDate = state.rows.first { it.registeredStudent.student.id == studentId }.effectiveClassDate
-                        ?: state.latestClassDate,
-                    currentDate = state.groupCurrentDates[groupId] ?: state.currentDate,
-                    schedules = state.groupSchedules[groupId],
-                    isSaving = markState == MarkStudentPresentUiState.Saving,
-                    errorMessage = (markState as? MarkStudentPresentUiState.Error)?.message,
-                    onConfirm = { selectedDate, visitCount ->
-                        onMarkStudentPresent(
-                            studentId,
-                            selectedDate,
-                            visitCount,
-                        )
-                    },
-                    onDismiss = {
+                val registeredStudent = state.attendance.entries.firstOrNull { it.student.id == studentId }
+                val row = state.rows.firstOrNull { it.registeredStudent.student.id == studentId }
+                if (registeredStudent == null || row == null) {
+                    LaunchedEffect(studentId) {
                         attendanceDatePickerStudentId = null
                         onClearMarkStudentPresentState()
-                    },
-                )
+                    }
+                } else {
+                    val groupId = registeredStudent.student.groupId
+                    StudentAttendanceDateDialog(
+                        registeredStudent = registeredStudent,
+                        initialDate = row.effectiveClassDate ?: state.latestClassDate,
+                        currentDate = state.groupCurrentDates[groupId] ?: state.currentDate,
+                        schedules = state.groupSchedules[groupId],
+                        isSaving = markState == MarkStudentPresentUiState.Saving,
+                        errorMessage = (markState as? MarkStudentPresentUiState.Error)?.message,
+                        onConfirm = { selectedDate, visitCount ->
+                            onMarkStudentPresent(
+                                studentId,
+                                selectedDate,
+                                visitCount,
+                            )
+                        },
+                        onDismiss = {
+                            attendanceDatePickerStudentId = null
+                            onClearMarkStudentPresentState()
+                        },
+                    )
+                }
             }
 
             attendanceRemovalRequest?.let { request ->
