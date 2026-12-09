@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
 }
 
 kotlin {
@@ -130,5 +131,15 @@ ktlint {
 
     filter {
         exclude { element -> element.file.toPath().startsWith(generatedDirectory.toPath()) }
+    }
+}
+
+kover {
+    reports {
+        verify {
+            rule {
+                minBound(20)
+            }
+        }
     }
 }

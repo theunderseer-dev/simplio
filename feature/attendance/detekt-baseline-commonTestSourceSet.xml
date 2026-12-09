@@ -1,0 +1,36 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:AttendanceScreenMarkAttendanceUiTest.kt:AttendanceScreenMarkAttendanceUiTest$@Test fun `keeps attendance picker open while saving and closes after success`</ID>
+    <ID>LongMethod:AttendanceScreenMarkAttendanceUiTest.kt:AttendanceScreenMarkAttendanceUiTest$@Test fun `shows mark error inside picker and preserves selection for retry`</ID>
+    <ID>LongMethod:AttendanceScreenPackageHistoryUiTest.kt:AttendanceScreenPackageHistoryUiTest$@Test fun `disables removal actions while saving and closes confirmation after success`</ID>
+    <ID>LongMethod:AttendanceScreenPackageHistoryUiTest.kt:AttendanceScreenPackageHistoryUiTest$@Test fun `keeps package history open and renumbers attendance after removal`</ID>
+    <ID>LongMethod:AttendanceScreenResponsiveLayoutUiTest.kt:AttendanceScreenResponsiveLayoutUiTest$@Test fun `columns resize with the window and stay aligned across groups and attendance actions`</ID>
+    <ID>LongMethod:AttendanceScreenUiTest.kt:AttendanceScreenUiTest$@Test fun `displays students in their corresponding group sections`</ID>
+    <ID>LongMethod:AttendanceViewModelMarkStudentPresentTest.kt:AttendanceViewModelMarkStudentPresentTest$@Test fun `ignores repeated mark requests and state clearing while saving`</ID>
+    <ID>LongMethod:AttendanceViewModelMarkStudentPresentTest.kt:AttendanceViewModelMarkStudentPresentTest$@Test fun `reports insufficient remaining visits and preserves stored package`</ID>
+    <ID>LongMethod:AttendanceViewModelRemoveAttendanceTest.kt:AttendanceViewModelRemoveAttendanceTest$@Test fun `ignores repeated removal requests while saving and restores all visits for removed date`</ID>
+    <ID>LongMethod:ClassStudentWorkflowUiTest.kt:ClassStudentWorkflowUiTest$@Test fun `creating a package returns to registration with name note and attendance choice preserved`</ID>
+    <ID>LongMethod:GetAttendanceUseCaseIntegrationTest.kt:GetAttendanceUseCaseIntegrationTest$@Test fun `attendance returns latest package and dates from earlier packages`</ID>
+    <ID>LongMethod:RenewStudentPackageUseCaseIntegrationTest.kt:RenewStudentPackageUseCaseIntegrationTest$@Test fun `failed renewal rolls back new package and first attendance`</ID>
+    <ID>LongMethod:RenewStudentPackageUseCaseIntegrationTest.kt:RenewStudentPackageUseCaseIntegrationTest$@Test fun `renewing active package returns active package and persists no changes`</ID>
+    <ID>LongMethod:RenewStudentPackageUseCaseIntegrationTest.kt:RenewStudentPackageUseCaseIntegrationTest$@Test fun `renewing completed package persists new package and first attendance`</ID>
+    <ID>LongMethod:RenewStudentPackageUseCaseIntegrationTest.kt:RenewStudentPackageUseCaseIntegrationTest$@Test fun `renewing expired incomplete package persists new package and first attendance`</ID>
+    <ID>LongMethod:RoomStudentPackageRepositoryTest.kt:RoomStudentPackageRepositoryTest$@Test fun `creating package persists package and first attendance`</ID>
+    <ID>LongMethod:RoomStudentPackageRepositoryTest.kt:RoomStudentPackageRepositoryTest$@Test fun `removing attendance restores all visits for requested date and preserves other history`</ID>
+    <ID>LongMethod:RoomTransactionRunnerTest.kt:RoomTransactionRunnerTest$@Test fun `failed transaction rolls back changes across multiple DAOs`</ID>
+    <ID>LongMethod:ScheduledClassHistoryTest.kt:ScheduledClassHistoryTest$@Test fun `pages contain five complete dates including every class on boundary date`</ID>
+    <ID>MatchingDeclarationName:ConflictTestFixtures.kt:ConflictTestDevices</ID>
+    <ID>MatchingDeclarationName:GroupDeletionFixtures.kt:GroupDeletionTestData</ID>
+    <ID>MaxLineLength:FirestoreScheduleProtocolTest.kt:FirestoreScheduleProtocolTest$"projects/test-project/databases/(default)/documents/users/owner/syncState/attendance"</ID>
+    <ID>MayBeConstant:AttendanceTestFixtures.kt:AttendanceTestData$val studentNote = "Return 100 THB next time"</ID>
+    <ID>MayBeConstant:AttendanceTestFixtures.kt:AttendanceTestData$val studentWithCompanionName = "Анна + 1 · ครู"</ID>
+    <ID>MayBeConstant:AttendanceTestFixtures.kt:AttendanceTestData$val unrestrictedNote = "Give 20 ฿ change + 1 bonus 😊 — นัดหมาย\nNext time: 09:00!"</ID>
+    <ID>MayBeConstant:ClassAttendanceFixtures.kt:ClassAttendanceTestData$val companionName = "Bob + 1"</ID>
+    <ID>MayBeConstant:ClassAttendanceFixtures.kt:ClassAttendanceTestData$val timeLabel = "09:00–10:15 · Asia/Bangkok"</ID>
+    <ID>MayBeConstant:GroupDeletionFixtures.kt:GroupDeletionTestData$val groupName = "Private group"</ID>
+    <ID>MayBeConstant:UploadTestFixtures.kt:internal val testServerVersion = "2026-10-19T12:00:00.123456Z"</ID>
+    <ID>ReturnCount:FakePackageTypeRepository.kt:FakePackageTypeRepository$override suspend fun create: CreatePackageTypeResult</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -1,0 +1,47 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>FunctionNaming:AttendanceDateFlowTest.kt:AttendanceDateFlowTest$@Test fun `updates attendance date at Bangkok midnight`</ID>
+    <ID>FunctionNaming:AttendanceDateTest.kt:AttendanceDateTest$@Test fun `returns current attendance date before Bangkok midnight`</ID>
+    <ID>FunctionNaming:AttendanceDateTest.kt:AttendanceDateTest$@Test fun `returns next attendance date at Bangkok midnight`</ID>
+    <ID>FunctionNaming:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@OptIn(ExperimentalCoroutinesApi::class) @Test fun `attendance graph creates view model and loads persisted attendance`</ID>
+    <ID>FunctionNaming:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@Test fun `attendance graph exposes persisted attendance state`</ID>
+    <ID>FunctionNaming:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@Test fun `attendance graph exposes persisted package types`</ID>
+    <ID>FunctionNaming:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@Test fun `attendance graph initializes default package types`</ID>
+    <ID>FunctionNaming:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@Test fun `attendance graph wires attendance marking to persistent database`</ID>
+    <ID>FunctionNaming:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@Test fun `attendance graph wires package renewal to persistent database`</ID>
+    <ID>FunctionNaming:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@Test fun `attendance graph wires registration to persistent database`</ID>
+    <ID>FunctionNaming:ClassNotificationPlanTest.kt:ClassNotificationPlanTest$@Test fun `a class notification is scoped to one account and retains its canonical session ID`</ID>
+    <ID>FunctionNaming:ClassNotificationPlanTest.kt:ClassNotificationPlanTest$@Test fun `deleted schedule requests are removed from both lists during wake`</ID>
+    <ID>FunctionNaming:ClassNotificationPlanTest.kt:ClassNotificationPlanTest$@Test fun `keeps pending delivery across wake and catches up only missed classes`</ID>
+    <ID>FunctionNaming:ClassNotificationPlanTest.kt:ClassNotificationPlanTest$@Test fun `removes ineligible requests and replaces a changed time under the same ID`</ID>
+    <ID>FunctionNaming:ClassNotificationPlanTest.kt:ClassNotificationPlanTest$@Test fun `schedules each class at its own end and catches up at the boundary`</ID>
+    <ID>FunctionNaming:ClassNotificationPlanTest.kt:ClassNotificationPlanTest$@Test fun `upgrades upcoming silent requests and gives overdue requests the wake grace period`</ID>
+    <ID>FunctionNaming:DesktopAttendanceRemindersTest.kt:DesktopAttendanceRemindersTest$@Test fun `authorization error marks settings as failed without throwing or clearing`</ID>
+    <ID>FunctionNaming:DesktopAttendanceSessionTest.kt:DesktopAttendanceSessionTest$@Test fun `account sessions use independent repositories and preserve their own students after reopening`</ID>
+    <ID>FunctionNaming:DesktopAttendanceSessionTest.kt:DesktopAttendanceSessionTest$@Test fun `assigning existing database preserves student notes package terms and attendance`</ID>
+    <ID>FunctionNaming:DesktopAttendanceSessionTest.kt:DesktopAttendanceSessionTest$@Test fun `session clears view models while their dependencies are still available`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `account IDs cannot escape their database directory`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `assigned account cannot accidentally switch to an empty database`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `blank account ID is rejected without claiming existing data`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `closed manager cannot select or assign databases`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `different accounts have different stable database paths after reopening`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `existing data requires a choice and is not assigned by signing in`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `invalid ownership file fails without exposing existing data`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `local launch cannot open data assigned to an account`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `missing existing database cannot be assigned`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `second application instance is rejected and closing releases its lock`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `starting empty preserves existing data and remembers the choice`</ID>
+    <ID>FunctionNaming:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$@Test fun `using existing data preserves database and sidecar files and assigns one owner`</ID>
+    <ID>FunctionNaming:ReminderActivationQueueTest.kt:ReminderActivationQueueTest$@Test fun `discarding another account leaves its own pending click intact`</ID>
+    <ID>FunctionNaming:ReminderActivationQueueTest.kt:ReminderActivationQueueTest$@Test fun `multiple clicks before sign-in keep their order until accepted`</ID>
+    <ID>FunctionNaming:SimplioDatabasePathTest.kt:SimplioDatabasePathTest$@Test fun `database path is located in macOS application support directory`</ID>
+    <ID>FunctionNaming:SimplioDatabasePathTest.kt:SimplioDatabasePathTest$@Test fun `preparing database path creates application directory`</ID>
+    <ID>LongMethod:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@OptIn(ExperimentalCoroutinesApi::class) @Test fun `attendance graph creates view model and loads persisted attendance`</ID>
+    <ID>LongMethod:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$@Test fun `attendance graph wires registration to persistent database`</ID>
+    <ID>MagicNumber:AttendanceKoinIntegrationTest.kt:AttendanceKoinIntegrationTest$3</ID>
+    <ID>MagicNumber:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest$64</ID>
+    <ID>TooManyFunctions:DesktopDatabaseManagerTest.kt:DesktopDatabaseManagerTest</ID>
+  </CurrentIssues>
+</SmellBaseline>
