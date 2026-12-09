@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded in part (the module boundary remains active: app shells own DB paths and DI lifecycle, while `feature:attendance` owns Room schema and `createAttendanceDatabase`; manual `AttendanceComponent` and single `simplio.db` were superseded by Koin `DesktopAttendanceSession` / `IosAttendanceSession` and account-scoped storage in [Account-scoped local storage](../architecture/account-local-storage.md)).
 
 ## Context
 

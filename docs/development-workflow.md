@@ -71,6 +71,25 @@ For every change that affects the desktop app, follow this order on macOS:
 2. Immediately after committing, build the committed version from the repository root with `./gradlew :desktopApp:createDistributable`.
 3. Push only after the build succeeds.
 
+## Pull request boundaries
+
+Keep pull requests small, cohesive, and focused on a single reviewable concern:
+
+- Group multiple commits into one PR only when they are closely related milestones of the same change.
+- When commits touch distinct, unrelated areas—such as UI bug fixes, native adapters, CI pipelines, sync performance, or workflow documentation—split each independent commit (or cohesive group of commits) into its own branch and PR rather than bundling them together.
+- When a task or audit spans multiple unrelated areas, plan separate branches upfront (or stack dependent branches) so each PR can be reviewed and reverted independently.
+
+## Pull request descriptions
+
+After successfully pushing a change branch, provide a copy-ready PR title and English Markdown
+description in the chat. Use a lowercase Conventional Commit title and describe the pushed
+diff against the intended PR base. Follow the established order:
+
+- **Summary** explains the change and its purpose in one short paragraph.
+- **Changes** lists the main behavior and implementation changes.
+- **Testing** lists the checks actually run and their results, including skipped checks and blockers.
+- **Verification** lists concrete manual scenarios to verify and their status.
+
 ## Collaboration
 
 Developers and coding assistants should identify suitable commit boundaries at completed GREEN milestones, suggest a concrete commit scope and message, and avoid carrying a long sequence of changes to the end of a large feature without intermediate commits.
