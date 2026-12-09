@@ -82,6 +82,22 @@ class ScheduleOverlapTest {
     }
 
     @Test
+    fun `fixed offset time zones overlap and do not crash`() = runTest {
+        val bangkokOffset = schedule("a", "09:00", "10:00", zone = "+07:00")
+        val utcSameInstant = schedule("b", "02:30", "03:30", zone = "Z")
+        val utcDisjoint = schedule("c", "04:00", "05:00", zone = "Z")
+        assertNotNull(findScheduleOverlap(bangkokOffset, listOf(utcSameInstant)))
+        assertNull(findScheduleOverlap(bangkokOffset, listOf(utcDisjoint)))
+    }
+
+    @Test
+    fun `unbounded non-dst zones detect modern overlaps even when historical lmt offsets differ`() = runTest {
+        val bangkok = schedule("a", "08:30", "09:30", zone = "Asia/Bangkok", from = null, through = null)
+        val singapore = schedule("b", "10:00", "11:00", zone = "Asia/Singapore", from = null, through = null)
+        assertNotNull(findScheduleOverlap(bangkok, listOf(singapore)))
+    }
+
+    @Test
     fun `simultaneous classes collide across different weekdays and local date bounds`() = runTest {
         val first = schedule("a", "00:15", "00:45", through = LocalDate(2026, 10, 5))
         val second = schedule(

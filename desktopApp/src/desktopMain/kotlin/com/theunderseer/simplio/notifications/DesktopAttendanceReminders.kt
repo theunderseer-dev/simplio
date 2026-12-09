@@ -147,6 +147,7 @@ internal class DesktopAttendanceReminders(
                     account = account,
                     enabled = permission == NotificationAuthorization.ALLOWED,
                     permissionDenied = permission == NotificationAuthorization.DENIED,
+                    failed = permission == NotificationAuthorization.ERROR,
                 )
             }
         }
@@ -160,8 +161,10 @@ internal class DesktopAttendanceReminders(
             account = account,
             enabled = since != null,
             permissionDenied = authorization == NotificationAuthorization.DENIED,
+            failed = authorization == NotificationAuthorization.ERROR,
         )
         trace("enabled=${since != null}, authorization=$authorization")
+        if (authorization == NotificationAuthorization.ERROR) return
         if (since == null || authorization != NotificationAuthorization.ALLOWED) {
             clearNotifications { it?.account == account }
             return

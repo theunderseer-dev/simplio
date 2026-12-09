@@ -2,7 +2,7 @@ package com.theunderseer.simplio.notifications
 
 import kotlinx.coroutines.flow.Flow
 
-internal enum class NotificationAuthorization { NOT_DETERMINED, DENIED, ALLOWED }
+internal enum class NotificationAuthorization { NOT_DETERMINED, DENIED, ALLOWED, ERROR }
 
 internal sealed interface ClassNotificationEvent {
     data object Refresh : ClassNotificationEvent
