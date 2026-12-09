@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
+    alias(libs.plugins.kover)
     alias(libs.plugins.kotlinSerialization)
 }
 
@@ -61,4 +62,14 @@ ktlint {
 
 compose.resources {
     packageOfResClass = "com.theunderseer.simplio.shared.resources"
+}
+
+kover {
+    reports {
+        verify {
+            rule {
+                minBound(85)
+            }
+        }
+    }
 }

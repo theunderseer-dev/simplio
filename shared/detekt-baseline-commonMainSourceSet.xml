@@ -1,0 +1,38 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:FirebaseSignInGate.kt:busy || restoring || form != AuthForm.SignIn || sessionManager.session.value != null</ID>
+    <ID>ComplexCondition:FirebaseSignInGate.kt:verified &amp;&amp; verificationSession === candidate &amp;&amp; form == AuthForm.Verify &amp;&amp; !busy</ID>
+    <ID>CyclomaticComplexMethod:FirebaseSignInGate.kt:@Composable fun FirebaseSignInGate</ID>
+    <ID>CyclomaticComplexMethod:SimplioButtons.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun StyledButton</ID>
+    <ID>CyclomaticComplexMethod:SimplioFilterChip.kt:@Composable fun SimplioFilterChip</ID>
+    <ID>CyclomaticComplexMethod:SimplioIconButton.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ActionIcon</ID>
+    <ID>LongMethod:FirebaseSignInGate.kt:@Composable fun FirebaseSignInGate</ID>
+    <ID>LongMethod:FirebaseSignInGate.kt:fun submit</ID>
+    <ID>LongMethod:FirestoreRestClient.kt:FirestoreRestClient$suspend fun queryDocumentsAt: FirestoreDocumentPage</ID>
+    <ID>LongMethod:SimplioButtons.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun StyledButton</ID>
+    <ID>LongMethod:SimplioIconButton.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun ActionIcon</ID>
+    <ID>MagicNumber:FirebaseSignInGate.kt:12</ID>
+    <ID>MagicNumber:FirebaseSignInGate.kt:403</ID>
+    <ID>MagicNumber:FirebaseSignInGate.kt:429</ID>
+    <ID>MagicNumber:FirebaseSignInGate.kt:5_000</ID>
+    <ID>MagicNumber:FirestoreRestClient.kt:FirestoreRestClient$200</ID>
+    <ID>MagicNumber:FirestoreRestClient.kt:FirestoreRestClient$299</ID>
+    <ID>MagicNumber:FirestoreRestClient.kt:FirestoreRestClient$404</ID>
+    <ID>MagicNumber:FirestoreRestClient.kt:FirestoreRestClient$500</ID>
+    <ID>MagicNumber:InputPolicy.kt:InputPolicy.ClockTime$5</ID>
+    <ID>MagicNumber:InputPolicy.kt:InputPolicy.TimeZone$128</ID>
+    <ID>MagicNumber:InputPolicy.kt:InputPolicy.UnsignedInteger$10</ID>
+    <ID>MatchingDeclarationName:SimplioIconButton.kt:SimplioActionTone</ID>
+    <ID>ReturnCount:FirebaseSessionManager.kt:FirebaseSessionManager$private suspend fun persistRefreshTokenIfChanged: FirebaseSessionStorageException?</ID>
+    <ID>ReturnCount:FirebaseSessionManager.kt:FirebaseSessionManager$suspend fun restoreSession: FirebaseSession?</ID>
+    <ID>ReturnCount:FirebaseSignInGate.kt:private fun authError: String</ID>
+    <ID>SwallowedException:FirestoreRestClient.kt:FirestoreRestClient$error: Exception</ID>
+    <ID>SwallowedException:FirestoreRestClient.kt:FirestoreRestClient$error: FirebaseAuthException</ID>
+    <ID>ThrowsCount:FirebaseSignInGate.kt:@Composable fun FirebaseSignInGate</ID>
+    <ID>ThrowsCount:FirestoreRestClient.kt:FirestoreRestClient$private suspend fun authorized: HttpResponse</ID>
+    <ID>TooGenericExceptionCaught:FirebaseSignInGate.kt:error: Exception</ID>
+    <ID>TooGenericExceptionCaught:FirestoreRestClient.kt:FirestoreRestClient$error: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

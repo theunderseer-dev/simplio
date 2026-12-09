@@ -1,0 +1,190 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:AttendanceViewModel.kt:AttendanceViewModel$content.isSaving || action.kind != kind || action.isSaving || action.creatingPackage</ID>
+    <ID>ComplexCondition:ConflictPlan.kt:ConflictPlan$rows.any { it.type == SyncEntityType.STUDENT_GROUP &amp;&amp; it.isDeleted || it.type == SyncEntityType.CLASS_SCHEDULE &amp;&amp; !it.isDeleted &amp;&amp; "archivedAtEpochMillis" in it.fields }</ID>
+    <ID>ComplexCondition:PackageTypeCreationDialog.kt:count != null &amp;&amp; amount != null &amp;&amp; (noExpiration || validity != null)</ID>
+    <ID>ComplexCondition:RoomPullStore.kt:RoomPullStore$records.size != DefaultStudentGroups.ALL.size + PackagePlan.entries.size || dao.pendingCount() != records.size || database.studentDao().count() != 0 || dao.packages().isNotEmpty()</ID>
+    <ID>ComplexCondition:RoomPullStore.kt:RoomPullStore$state != null &amp;&amp; state.headUpdateTime == head.updateTime &amp;&amp; (head.updateTime != null || state.lastPullReadTime != null)</ID>
+    <ID>ComplexCondition:ScheduleOverlap.kt:candidate.timeZoneId == other.timeZoneId &amp;&amp; candidate.slots.none { a -&gt; other.slots.any { b -&gt; a.dayOfWeek == b.dayOfWeek &amp;&amp; a.startsAt &lt; b.endsAt &amp;&amp; b.startsAt &lt; a.endsAt } }</ID>
+    <ID>ComplexCondition:StudentPackageDialog.kt:visible &amp;&amp; showDatePicker &amp;&amp; dateSelectionAvailable &amp;&amp; fixedDate == null</ID>
+    <ID>CyclomaticComplexMethod:AttendanceDatePickerDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun AttendanceDatePickerDialog</ID>
+    <ID>CyclomaticComplexMethod:AttendanceScreen.kt:@Composable fun AttendanceScreen</ID>
+    <ID>CyclomaticComplexMethod:AttendanceSyncCoordinator.kt:AttendanceSyncCoordinator$suspend fun syncOnce: AttendanceSyncStatus</ID>
+    <ID>CyclomaticComplexMethod:AttendanceUploadCoordinator.kt:AttendanceUploadCoordinator$private suspend fun uploadNextLocked: AttendanceUploadStatus</ID>
+    <ID>CyclomaticComplexMethod:ClassAttendanceDialog.kt:@Composable internal fun ClassAttendanceDialog</ID>
+    <ID>CyclomaticComplexMethod:ClassHistorySection.kt:@Composable private fun ClassHistoryDayCard</ID>
+    <ID>CyclomaticComplexMethod:ClassUploadUnit.kt:internal suspend fun classUploadUnit: List&lt;PendingSyncChange&gt;</ID>
+    <ID>CyclomaticComplexMethod:CloudSnapshotMapper.kt:internal fun mapCloudSnapshot: ImportedAttendanceRows</ID>
+    <ID>CyclomaticComplexMethod:ConflictDetails.kt:internal fun conflictDetails: List&lt;String&gt;</ID>
+    <ID>CyclomaticComplexMethod:ConflictPlan.kt:ConflictPlan$fun merge: AttendanceCloudSnapshot</ID>
+    <ID>CyclomaticComplexMethod:ConflictPlan.kt:ConflictPlan$private fun label: String</ID>
+    <ID>CyclomaticComplexMethod:ConflictPlan.kt:ConflictPlan$private fun owners: Map&lt;CloudKey, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:PackageTypeCreationDialog.kt:@Composable internal fun PackageTypeCreationDialog</ID>
+    <ID>CyclomaticComplexMethod:RoomClassAttendanceRepository.kt:RoomClassAttendanceRepository$override suspend fun save</ID>
+    <ID>CyclomaticComplexMethod:RoomClassAttendanceRepository.kt:RoomClassAttendanceRepository$private suspend fun readSheet: ClassAttendanceSheet</ID>
+    <ID>CyclomaticComplexMethod:RoomConflictStore.kt:RoomConflictStore$suspend fun apply</ID>
+    <ID>CyclomaticComplexMethod:RoomPullStore.kt:RoomPullStore$private suspend fun pristineDefaults: Boolean</ID>
+    <ID>CyclomaticComplexMethod:RoomUploadStore.kt:RoomUploadStore$internal suspend fun fields: JsonObject</ID>
+    <ID>CyclomaticComplexMethod:RoomUploadStore.kt:RoomUploadStore$suspend fun prepare: SyncUploadBatchEntity?</ID>
+    <ID>CyclomaticComplexMethod:ScheduleOverlap.kt:suspend fun findScheduleOverlap: ScheduleOverlap?</ID>
+    <ID>CyclomaticComplexMethod:ScheduledClassHistory.kt:ScheduledClassHistory$suspend fun getPage: ClassHistoryPage?</ID>
+    <ID>CyclomaticComplexMethod:SessionConflictGroups.kt:internal fun sessionConflictGroups: Map&lt;String, String&gt;</ID>
+    <ID>CyclomaticComplexMethod:StudentGroupCreationDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StudentGroupCreationDialog</ID>
+    <ID>CyclomaticComplexMethod:StudentGroupManagementDialog.kt:@Composable internal fun StudentGroupManagementDialog</ID>
+    <ID>CyclomaticComplexMethod:StudentPackageDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StudentPackageDialog</ID>
+    <ID>CyclomaticComplexMethod:SyncConflictReviewDialog.kt:@Composable fun SyncConflictReviewDialog</ID>
+    <ID>ForEachOnRange:ClassAttendanceDialog.kt:1..2</ID>
+    <ID>LargeClass:AttendanceViewModel.kt:AttendanceViewModel : ViewModel</ID>
+    <ID>LongMethod:AttendanceDatePickerDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun AttendanceDatePickerDialog</ID>
+    <ID>LongMethod:AttendanceMigration12To13.kt:AttendanceMigration12To13$override fun migrate</ID>
+    <ID>LongMethod:AttendanceMigration3To4.kt:AttendanceMigration3To4$override fun migrate</ID>
+    <ID>LongMethod:AttendanceMigration6To7.kt:AttendanceMigration6To7$override fun migrate</ID>
+    <ID>LongMethod:AttendanceModule.kt:fun attendanceModule</ID>
+    <ID>LongMethod:AttendanceScreen.kt:@Composable fun AttendanceScreen</ID>
+    <ID>LongMethod:AttendanceScreen.kt:@Composable private fun AttendanceContent</ID>
+    <ID>LongMethod:AttendanceScreen.kt:@Composable private fun StudentAttendanceRow</ID>
+    <ID>LongMethod:ClassAttendanceDialog.kt:@Composable internal fun ClassAttendanceDialog</ID>
+    <ID>LongMethod:ClassAttendanceWorkflow.kt:@Composable internal fun ClassAttendanceWorkflow</ID>
+    <ID>LongMethod:ClassDatePickerDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun ClassDatePickerDialog</ID>
+    <ID>LongMethod:ClassHistorySection.kt:@Composable private fun ClassHistoryDayCard</ID>
+    <ID>LongMethod:ClassHistorySection.kt:internal fun LazyListScope.classHistoryItems</ID>
+    <ID>LongMethod:ClassUploadUnit.kt:internal suspend fun classUploadUnit: List&lt;PendingSyncChange&gt;</ID>
+    <ID>LongMethod:CloudSnapshotMapper.kt:internal fun mapCloudSnapshot: ImportedAttendanceRows</ID>
+    <ID>LongMethod:ConflictDetails.kt:internal fun conflictDetails: List&lt;String&gt;</ID>
+    <ID>LongMethod:ConflictPlan.kt:ConflictPlan$fun merge: AttendanceCloudSnapshot</ID>
+    <ID>LongMethod:PackageTypeCreationDialog.kt:@Composable internal fun PackageTypeCreationDialog</ID>
+    <ID>LongMethod:PackageTypeManagementDialog.kt:@Composable internal fun PackageTypeManagementDialog</ID>
+    <ID>LongMethod:RoomConflictStore.kt:RoomConflictStore$suspend fun apply</ID>
+    <ID>LongMethod:RoomUploadStore.kt:RoomUploadStore$internal suspend fun fields: JsonObject</ID>
+    <ID>LongMethod:RoomUploadStore.kt:RoomUploadStore$suspend fun prepare: SyncUploadBatchEntity?</ID>
+    <ID>LongMethod:ScheduledClassHistory.kt:ScheduledClassHistory$suspend fun getPage: ClassHistoryPage?</ID>
+    <ID>LongMethod:SessionConflictGroups.kt:internal fun sessionConflictGroups: Map&lt;String, String&gt;</ID>
+    <ID>LongMethod:StudentGroupCreationDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StudentGroupCreationDialog</ID>
+    <ID>LongMethod:StudentGroupManagementDialog.kt:@Composable internal fun StudentGroupManagementDialog</ID>
+    <ID>LongMethod:StudentGroupManagementDialog.kt:@Composable private fun StudentGroupManagementItem</ID>
+    <ID>LongMethod:StudentPackageDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable internal fun StudentPackageDialog</ID>
+    <ID>LongMethod:StudentRegistrationDialog.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun StudentRegistrationDialog</ID>
+    <ID>LongMethod:SyncConflictReviewDialog.kt:@Composable fun SyncConflictReviewDialog</ID>
+    <ID>LoopWithTooManyJumpStatements:ScheduleOverlap.kt:for</ID>
+    <ID>MagicNumber:AttendanceMigration10To11.kt:AttendanceMigration10To11$10</ID>
+    <ID>MagicNumber:AttendanceMigration10To11.kt:AttendanceMigration10To11$11</ID>
+    <ID>MagicNumber:AttendanceMigration11To12.kt:AttendanceMigration11To12$11</ID>
+    <ID>MagicNumber:AttendanceMigration11To12.kt:AttendanceMigration11To12$12</ID>
+    <ID>MagicNumber:AttendanceMigration12To13.kt:AttendanceMigration12To13$12</ID>
+    <ID>MagicNumber:AttendanceMigration12To13.kt:AttendanceMigration12To13$13</ID>
+    <ID>MagicNumber:AttendanceMigration13To14.kt:AttendanceMigration13To14$13</ID>
+    <ID>MagicNumber:AttendanceMigration13To14.kt:AttendanceMigration13To14$14</ID>
+    <ID>MagicNumber:AttendanceMigration14To15.kt:AttendanceMigration14To15$14</ID>
+    <ID>MagicNumber:AttendanceMigration14To15.kt:AttendanceMigration14To15$15</ID>
+    <ID>MagicNumber:AttendanceMigration15To16.kt:AttendanceMigration15To16$15</ID>
+    <ID>MagicNumber:AttendanceMigration15To16.kt:AttendanceMigration15To16$16</ID>
+    <ID>MagicNumber:AttendanceMigration16To17.kt:AttendanceMigration16To17$16</ID>
+    <ID>MagicNumber:AttendanceMigration16To17.kt:AttendanceMigration16To17$17</ID>
+    <ID>MagicNumber:AttendanceMigration2To3.kt:AttendanceMigration2To3$3</ID>
+    <ID>MagicNumber:AttendanceMigration3To4.kt:AttendanceMigration3To4$3</ID>
+    <ID>MagicNumber:AttendanceMigration3To4.kt:AttendanceMigration3To4$4</ID>
+    <ID>MagicNumber:AttendanceMigration4To5.kt:AttendanceMigration4To5$4</ID>
+    <ID>MagicNumber:AttendanceMigration4To5.kt:AttendanceMigration4To5$5</ID>
+    <ID>MagicNumber:AttendanceMigration5To6.kt:AttendanceMigration5To6$5</ID>
+    <ID>MagicNumber:AttendanceMigration5To6.kt:AttendanceMigration5To6$6</ID>
+    <ID>MagicNumber:AttendanceMigration6To7.kt:AttendanceMigration6To7$6</ID>
+    <ID>MagicNumber:AttendanceMigration6To7.kt:AttendanceMigration6To7$7</ID>
+    <ID>MagicNumber:AttendanceMigration7To8.kt:AttendanceMigration7To8$7</ID>
+    <ID>MagicNumber:AttendanceMigration7To8.kt:AttendanceMigration7To8$8</ID>
+    <ID>MagicNumber:AttendanceMigration8To9.kt:AttendanceMigration8To9$8</ID>
+    <ID>MagicNumber:AttendanceMigration8To9.kt:AttendanceMigration8To9$9</ID>
+    <ID>MagicNumber:AttendanceMigration9To10.kt:AttendanceMigration9To10$10</ID>
+    <ID>MagicNumber:AttendanceMigration9To10.kt:AttendanceMigration9To10$9</ID>
+    <ID>MagicNumber:AttendanceSyncCoordinator.kt:AttendanceSyncCoordinator$5</ID>
+    <ID>MagicNumber:AttendanceUploadCoordinator.kt:AttendanceUploadCoordinator$5</ID>
+    <ID>MagicNumber:ClassSchedule.kt:128</ID>
+    <ID>MagicNumber:ClassSchedule.kt:ClassSchedule$100</ID>
+    <ID>MagicNumber:ClassScheduleMapper.kt:1439</ID>
+    <ID>MagicNumber:ClassScheduleMapper.kt:60</ID>
+    <ID>MagicNumber:ClassScheduleMapper.kt:7</ID>
+    <ID>MagicNumber:ClassSessionCalculator.kt:3</ID>
+    <ID>MagicNumber:ClassSessionCalculator.kt:3660</ID>
+    <ID>MagicNumber:CloudPackageValidity.kt:10_000</ID>
+    <ID>MagicNumber:CloudPackageValidity.kt:3L</ID>
+    <ID>MagicNumber:CloudPackageValidity.kt:4L</ID>
+    <ID>MagicNumber:CloudPackageValidity.kt:5L</ID>
+    <ID>MagicNumber:CloudPackageValidity.kt:7</ID>
+    <ID>MagicNumber:CloudSnapshotMapper.kt:3L</ID>
+    <ID>MagicNumber:CloudSnapshotMapper.kt:4L</ID>
+    <ID>MagicNumber:CloudSnapshotMapper.kt:50_000</ID>
+    <ID>MagicNumber:CloudSnapshotMapper.kt:5L</ID>
+    <ID>MagicNumber:CreatePackageTypeRequest.kt:7</ID>
+    <ID>MagicNumber:FirestoreAttendancePullRemote.kt:FirestoreAttendancePullRemote$1024</ID>
+    <ID>MagicNumber:FirestoreAttendancePullRemote.kt:FirestoreAttendancePullRemote$32L</ID>
+    <ID>MagicNumber:FirestoreAttendancePullRemote.kt:FirestoreAttendancePullRemote$50_000</ID>
+    <ID>MagicNumber:GroupClassDates.kt:13</ID>
+    <ID>MagicNumber:LatestStartedClass.kt:13</ID>
+    <ID>MagicNumber:PackageTypeCreationDialog.kt:7</ID>
+    <ID>MagicNumber:RoomClassScheduleRepository.kt:RoomClassScheduleRepository$100</ID>
+    <ID>MagicNumber:RoomConflictStore.kt:RoomConflictStore$1024</ID>
+    <ID>MagicNumber:RoomConflictStore.kt:RoomConflictStore$32L</ID>
+    <ID>MagicNumber:RoomConflictStore.kt:RoomConflictStore$400</ID>
+    <ID>MagicNumber:RoomConflictStore.kt:RoomConflictStore$50_000</ID>
+    <ID>MagicNumber:RoomConflictStore.kt:RoomConflictStore$8</ID>
+    <ID>MagicNumber:RoomPullStore.kt:RoomPullStore$3</ID>
+    <ID>MagicNumber:RoomUploadStore.kt:RoomUploadStore$1024</ID>
+    <ID>MagicNumber:RoomUploadStore.kt:RoomUploadStore$3</ID>
+    <ID>MagicNumber:RoomUploadStore.kt:RoomUploadStore$4</ID>
+    <ID>MagicNumber:RoomUploadStore.kt:RoomUploadStore$5</ID>
+    <ID>MagicNumber:RoomUploadStore.kt:RoomUploadStore$8</ID>
+    <ID>MagicNumber:ScheduleCloudFields.kt:100</ID>
+    <ID>MagicNumber:ScheduleCloudFields.kt:60</ID>
+    <ID>MagicNumber:ScheduleInputValidation.kt:5</ID>
+    <ID>MagicNumber:StudentGroupCreationDialog.kt:3</ID>
+    <ID>MagicNumber:SyncConflictReviewDialog.kt:0.95f</ID>
+    <ID>MaxLineLength:AttendanceMigration10To11.kt:AttendanceMigration10To11$"CREATE INDEX IF NOT EXISTS index_student_group_schedules_scheduleId ON student_group_schedules(scheduleId)"</ID>
+    <ID>NestedBlockDepth:ClassUploadUnit.kt:internal suspend fun classUploadUnit: List&lt;PendingSyncChange&gt;</ID>
+    <ID>NestedBlockDepth:RoomUploadStore.kt:RoomUploadStore$internal suspend fun fields: JsonObject</ID>
+    <ID>ReturnCount:AttendanceRosterEdits.kt:AttendanceRosterEdits$private suspend fun applyInTransaction: String?</ID>
+    <ID>ReturnCount:AttendanceSessionIdentity.kt:internal suspend fun AttendanceDatabase.attendanceSessionId: String?</ID>
+    <ID>ReturnCount:AttendanceUploadCoordinator.kt:AttendanceUploadCoordinator$private suspend fun uploadNextLocked: AttendanceUploadStatus</ID>
+    <ID>ReturnCount:AttendanceViewModel.kt:AttendanceViewModel$fun loadNextClassHistoryPage</ID>
+    <ID>ReturnCount:AttendanceViewModel.kt:AttendanceViewModel$fun showClassPackageCreation</ID>
+    <ID>ReturnCount:AttendanceViewModel.kt:AttendanceViewModel$private fun beginClassStudentAction</ID>
+    <ID>ReturnCount:AttendanceViewModel.kt:AttendanceViewModel$private fun saveClassStudent</ID>
+    <ID>ReturnCount:CancelledClassValidity.kt:internal fun StudentPackage.isEligibleForCancellationOn: Boolean</ID>
+    <ID>ReturnCount:ClassAttendanceUiState.kt:ClassAttendanceUiState.Content$fun withVisit: Content</ID>
+    <ID>ReturnCount:ClassSessionCalculator.kt:fun ClassSchedule.sessionById: ClassSession?</ID>
+    <ID>ReturnCount:ConflictPlan.kt:ConflictPlan$private fun label: String</ID>
+    <ID>ReturnCount:ConflictPlan.kt:private fun withImplicitDefaultSchedule: List&lt;AttendanceCloudDocument&gt;</ID>
+    <ID>ReturnCount:CreateStudentGroupUseCase.kt:CreateStudentGroupUseCase$suspend operator fun invoke: CreateStudentGroupResult</ID>
+    <ID>ReturnCount:FirestoreAttendanceUploadRemote.kt:FirestoreAttendanceUploadRemote$override suspend fun sendOrRecover: UploadAcknowledgement</ID>
+    <ID>ReturnCount:GetClassHistoryUseCase.kt:GetClassHistoryUseCase$suspend operator fun invoke: ClassHistoryPage</ID>
+    <ID>ReturnCount:RoomPullStore.kt:RoomPullStore$private suspend fun pristineDefaults: Boolean</ID>
+    <ID>ReturnCount:ScheduleOverlap.kt:suspend fun findScheduleOverlap: ScheduleOverlap?</ID>
+    <ID>ReturnCount:ScheduledClassHistory.kt:ScheduledClassHistory$suspend fun getPage: ClassHistoryPage?</ID>
+    <ID>SwallowedException:AttendanceSyncCoordinator.kt:AttendanceSyncCoordinator$error: Exception</ID>
+    <ID>SwallowedException:AttendanceSyncCoordinator.kt:AttendanceSyncCoordinator$error: IOException</ID>
+    <ID>SwallowedException:AttendanceSyncCoordinator.kt:AttendanceSyncCoordinator$error: IllegalArgumentException</ID>
+    <ID>SwallowedException:AttendanceSyncCoordinator.kt:AttendanceSyncCoordinator$error: IllegalStateException</ID>
+    <ID>SwallowedException:AttendanceSyncCoordinator.kt:AttendanceSyncCoordinator$error: StaleConflictReview</ID>
+    <ID>SwallowedException:AttendanceUploadCoordinator.kt:AttendanceUploadCoordinator$error: Exception</ID>
+    <ID>SwallowedException:AttendanceViewModel.kt:AttendanceViewModel$error: Exception</ID>
+    <ID>SwallowedException:RoomConflictStore.kt:RoomConflictStore$error: IllegalArgumentException</ID>
+    <ID>SwallowedException:RoomConflictStore.kt:RoomConflictStore$error: IllegalStateException</ID>
+    <ID>SwallowedException:RoomConflictStore.kt:RoomConflictStore$error: NoSuchElementException</ID>
+    <ID>SwallowedException:RoomPullStore.kt:RoomPullStore$error: IllegalArgumentException</ID>
+    <ID>SwallowedException:RoomPullStore.kt:RoomPullStore$error: IllegalStateException</ID>
+    <ID>SwallowedException:RoomPullStore.kt:RoomPullStore$error: NoSuchElementException</ID>
+    <ID>ThrowsCount:FirestoreAttendancePullRemote.kt:FirestoreAttendancePullRemote$override suspend fun readSnapshot: AttendanceCloudSnapshot</ID>
+    <ID>ThrowsCount:FirestoreAttendanceUploadRemote.kt:FirestoreAttendanceUploadRemote$private suspend fun recover: UploadAcknowledgement?</ID>
+    <ID>ThrowsCount:RoomConflictStore.kt:RoomConflictStore$private fun validateGraph</ID>
+    <ID>ThrowsCount:RoomConflictStore.kt:RoomConflictStore$private suspend fun capture: ConflictLocalSnapshot</ID>
+    <ID>ThrowsCount:RoomConflictStore.kt:RoomConflictStore$private suspend fun validateHead</ID>
+    <ID>TooGenericExceptionCaught:AttendanceSyncCoordinator.kt:AttendanceSyncCoordinator$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AttendanceUploadCoordinator.kt:AttendanceUploadCoordinator$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AttendanceViewModel.kt:AttendanceViewModel$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:AttendanceViewModel.kt:AttendanceViewModel$exception: Exception</ID>
+    <ID>TooManyFunctions:AttendanceViewModel.kt:AttendanceViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:RoomPullStore.kt:RoomPullStore</ID>
+    <ID>TooManyFunctions:RoomSyncJournal.kt:RoomSyncJournal</ID>
+    <ID>TooManyFunctions:SyncPullDao.kt:SyncPullDao</ID>
+  </CurrentIssues>
+</SmellBaseline>

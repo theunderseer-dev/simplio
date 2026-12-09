@@ -1,0 +1,194 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>FunctionNaming:AttendanceDatabaseFactoryTest.kt:AttendanceDatabaseFactoryTest$@Test fun `database persists data after close and reopen`</ID>
+    <ID>FunctionNaming:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$@Test fun `duo calendar shows the last week and people selection with no available dates`</ID>
+    <ID>FunctionNaming:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$@Test fun `short duo viewport keeps remaining visit and error messages reachable`</ID>
+    <ID>FunctionNaming:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$@Test fun `short duo viewport scrolls to the last week and people without hiding buttons`</ID>
+    <ID>FunctionNaming:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$@Test fun `single and duo calendars show the whole month in a tall viewport`</ID>
+    <ID>FunctionNaming:AttendanceMigration10To11Test.kt:AttendanceMigration10To11Test$@Test fun `migration attaches every existing group to one shared series and preserves data and pending sync`</ID>
+    <ID>FunctionNaming:AttendanceMigration11To12Test.kt:AttendanceMigration11To12Test$@Test fun `migration preserves duplicate legacy names and builds normalized guard for new groups`</ID>
+    <ID>FunctionNaming:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$@Test fun `migration retains id high water marks when package tables have no remaining rows`</ID>
+    <ID>FunctionNaming:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$@Test fun `nullable validity migration preserves snapshots attendance sessions queue and id sequences`</ID>
+    <ID>FunctionNaming:AttendanceMigration13To14Test.kt:AttendanceMigration13To14Test$@Test fun `explicit class decisions start empty and migration preserves attendance packages and queued writes`</ID>
+    <ID>FunctionNaming:AttendanceMigration14To15Test.kt:AttendanceMigration14To15Test$@Test fun `migration preserves schedules links decisions and pending mutations then deletion survives reopen`</ID>
+    <ID>FunctionNaming:AttendanceMigration15To16Test.kt:AttendanceMigration15To16Test$@Test fun `migration preserves purchases visits cancellation and outbox without retroactive grants`</ID>
+    <ID>FunctionNaming:AttendanceMigration16To17Test.kt:AttendanceMigration16To17Test$@Test fun `existing templates remain selectable and purchases keep their original terms`</ID>
+    <ID>FunctionNaming:AttendanceMigration1To2Test.kt:AttendanceMigration1To2Test$@Test fun `migration preserves attendance and assigns one visit to each existing date`</ID>
+    <ID>FunctionNaming:AttendanceMigration1To2Test.kt:AttendanceMigration1To2Test$@Test fun `opening existing database migrates and restores student package history`</ID>
+    <ID>FunctionNaming:AttendanceMigration2To3Test.kt:AttendanceMigration2To3Test$@Test fun `migration preserves existing packages and defaults visit limit to one`</ID>
+    <ID>FunctionNaming:AttendanceMigration2To3Test.kt:AttendanceMigration2To3Test$@Test fun `migration preserves previously recorded visit counts`</ID>
+    <ID>FunctionNaming:AttendanceMigration3To4Test.kt:AttendanceMigration3To4Test$@Test fun `opening version 3 database assigns students to group A and preserves package attendance`</ID>
+    <ID>FunctionNaming:AttendanceMigration4To5Test.kt:AttendanceMigration4To5Test$@Test fun `migration preserves package terms activation and attendance`</ID>
+    <ID>FunctionNaming:AttendanceMigration4To5Test.kt:AttendanceMigration4To5Test$@Test fun `unactivated package is selected as latest and preserves id sequence`</ID>
+    <ID>FunctionNaming:AttendanceMigration5To6Test.kt:AttendanceMigration5To6Test$@Test fun `migration adds empty notes while preserving students packages and attendance`</ID>
+    <ID>FunctionNaming:AttendanceMigration6To7Test.kt:AttendanceMigration6To7Test$@Test fun `migration preserves business data and backfills stable pending identities`</ID>
+    <ID>FunctionNaming:AttendanceMigration7To8Test.kt:AttendanceMigration7To8Test$@Test fun `migration preserves pending identities and assigns aggregate boundaries`</ID>
+    <ID>FunctionNaming:AttendanceMigration8To9Test.kt:AttendanceMigration8To9Test$@Test fun `migration preserves upload batch pending revisions and business data`</ID>
+    <ID>FunctionNaming:AttendanceMigration9To10Test.kt:AttendanceMigration9To10Test$@Test fun `migration adds empty review archive and preserves existing data and sync checkpoint`</ID>
+    <ID>FunctionNaming:AttendancePolishUiTest.kt:AttendancePolishUiTest$@Test fun `group heading has no divider and note feedback has inner padding`</ID>
+    <ID>FunctionNaming:AttendancePolishUiTest.kt:AttendancePolishUiTest$@Test fun `history link keeps one feedback style after closing its popup and hovering again`</ID>
+    <ID>FunctionNaming:AttendancePolishUiTest.kt:AttendancePolishUiTest$@Test fun `overflowing group list exposes a scrollbar and the complete last card`</ID>
+    <ID>FunctionNaming:AttendancePolishUiTest.kt:AttendancePolishUiTest$@Test fun `package checkbox rows clip hover feedback and preserve toggling`</ID>
+    <ID>FunctionNaming:AttendancePolishUiTest.kt:AttendancePolishUiTest$@Test fun `short management window keeps the scrollbar close action and last group reachable`</ID>
+    <ID>FunctionNaming:ClassHistorySchedulePersistenceTest.kt:ClassHistorySchedulePersistenceTest$@Test fun `first recorded date and history boundary update after attendance is removed`</ID>
+    <ID>FunctionNaming:ClassHistorySchedulePersistenceTest.kt:ClassHistorySchedulePersistenceTest$@Test fun `scheduled pages fill gaps without creating attendance records and preserve duo visit counts`</ID>
+    <ID>FunctionNaming:FirestoreClassAttendanceEmulatorTest.kt:FirestoreClassAttendanceEmulatorTest$@Test fun `held and cancelled classes restore on another device through actual Firestore commits`</ID>
+    <ID>FunctionNaming:FirestoreClassAttendanceEmulatorTest.kt:FirestoreClassAttendanceEmulatorTest$@Test fun `registration and renewal restore without finalizing the attendance draft`</ID>
+    <ID>FunctionNaming:FirestoreConflictEmulatorTest.kt:FirestoreConflictEmulatorTest$@Test fun `cloud choice clears pending work without writing a replacement cloud head`</ID>
+    <ID>FunctionNaming:FirestoreConflictEmulatorTest.kt:FirestoreConflictEmulatorTest$@Test fun `device choice rebases a fenced prepared request and uploads the chosen note`</ID>
+    <ID>FunctionNaming:FirestoreConflictEmulatorTest.kt:FirestoreConflictEmulatorTest$@Test fun `remote write after resolution head check is rejected by actual commit precondition`</ID>
+    <ID>FunctionNaming:FirestoreCustomGroupEmulatorTest.kt:FirestoreCustomGroupEmulatorTest$@Test fun `backdated group registration and extended schedule arrive on second device`</ID>
+    <ID>FunctionNaming:FirestoreCustomPackageEmulatorTest.kt:FirestoreCustomPackageEmulatorTest$@Test fun `nullable package template and activated purchase round trip through real Firestore`</ID>
+    <ID>FunctionNaming:FirestoreGroupDeletionEmulatorTest.kt:FirestoreGroupDeletionEmulatorTest$@Test fun `deleting last groups stops their schedule on another device and keeps the held class`</ID>
+    <ID>FunctionNaming:FirestorePackageRenewalEmulatorTest.kt:FirestorePackageRenewalEmulatorTest$@Test fun `renewal awaiting activation syncs as latest purchase with no expiration`</ID>
+    <ID>FunctionNaming:FirestorePackageRenewalEmulatorTest.kt:FirestorePackageRenewalEmulatorTest$@Test fun `renewal with two first visits syncs to another database without losing old history`</ID>
+    <ID>FunctionNaming:FirestorePackageRenewalEmulatorTest.kt:FirestorePackageRenewalEmulatorTest$@Test fun `two device renewals conflict instead of overwriting either purchase`</ID>
+    <ID>FunctionNaming:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$@Test fun `all collections are read at captured head time despite concurrent remote write`</ID>
+    <ID>FunctionNaming:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$@Test fun `read-only roster imports the current purchase through the Firestore client`</ID>
+    <ID>FunctionNaming:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$@Test fun `snapshot follows document cursor beyond five hundred documents`</ID>
+    <ID>FunctionNaming:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$@Test fun `two databases exchange notes and attendance deletions without echo uploads`</ID>
+    <ID>FunctionNaming:FirestoreScheduleEmulatorTest.kt:FirestoreScheduleEmulatorTest$@Test fun `two devices exchange one shared schedule through real Firestore commit and snapshot query`</ID>
+    <ID>FunctionNaming:FirestoreScheduleOverlapEmulatorTest.kt:FirestoreScheduleOverlapEmulatorTest$@Test fun `offline groups with overlapping schedules survive reconciliation and round trip`</ID>
+    <ID>FunctionNaming:FirestoreUploadEmulatorTest.kt:FirestoreUploadEmulatorTest$@Test fun `failed document precondition rolls back entire commit`</ID>
+    <ID>FunctionNaming:FirestoreUploadEmulatorTest.kt:FirestoreUploadEmulatorTest$@Test fun `second database cannot overwrite existing cloud head`</ID>
+    <ID>FunctionNaming:MarkStudentPresentActivationIntegrationTest.kt:MarkStudentPresentActivationIntegrationTest$@Test fun `failed first attendance rolls back activation and both visits`</ID>
+    <ID>FunctionNaming:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$@Test fun `failed removal rolls back attendance and activation together`</ID>
+    <ID>FunctionNaming:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$@Test fun `removing first attendance persists earliest remaining activation and visit counts`</ID>
+    <ID>FunctionNaming:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$@Test fun `removing only attendance stays unactivated after reopening and can activate again`</ID>
+    <ID>FunctionNaming:RemoveStudentAttendancePersistenceTest.kt:RemoveStudentAttendancePersistenceTest$@Test fun `removed attendance stays deleted and both visits remain restored after reopening database`</ID>
+    <ID>FunctionNaming:RenewStudentPackagePersistenceTest.kt:RenewStudentPackagePersistenceTest$@Test fun `failed renewal rolls back note purchase attendance and sync queue together`</ID>
+    <ID>FunctionNaming:RenewStudentPackagePersistenceTest.kt:RenewStudentPackagePersistenceTest$@Test fun `prepaid renewal stays latest with empty attendance and no expiration after reopening`</ID>
+    <ID>FunctionNaming:RenewStudentPackagePersistenceTest.kt:RenewStudentPackagePersistenceTest$@Test fun `renewed duo purchase note and old class history survive database reopening`</ID>
+    <ID>FunctionNaming:RoomClassSchedulePersistenceTest.kt:RoomClassSchedulePersistenceTest$@Test fun `restart preserves shared schedule identity links and frozen pending upload`</ID>
+    <ID>FunctionNaming:RoomConflictStorePersistenceTest.kt:RoomConflictStorePersistenceTest$@Test fun `archive write failure rolls back chosen rows checkpoint and queue replacement`</ID>
+    <ID>FunctionNaming:RoomConflictStorePersistenceTest.kt:RoomConflictStorePersistenceTest$@Test fun `open review survives restart and applied choice resumes from durable outbox`</ID>
+    <ID>FunctionNaming:RoomPullStorePersistenceTest.kt:RoomPullStorePersistenceTest$@Test fun `checkpoint failure rolls back imported rows identities and removed seed queue`</ID>
+    <ID>FunctionNaming:RoomPullStorePersistenceTest.kt:RoomPullStorePersistenceTest$@Test fun `reopening preserves pulled graph checkpoint and acknowledged identities`</ID>
+    <ID>FunctionNaming:RoomPullStorePersistenceTest.kt:RoomPullStorePersistenceTest$@Test fun `seeding after reopening does not resurrect remote deleted templates`</ID>
+    <ID>FunctionNaming:RoomSyncOutboxPersistenceTest.kt:RoomSyncOutboxPersistenceTest$@Test fun `outbox failure rolls back complete registration including nested repository transactions`</ID>
+    <ID>FunctionNaming:RoomSyncOutboxPersistenceTest.kt:RoomSyncOutboxPersistenceTest$@Test fun `pending edits tombstones and acknowledgement survive reopening database`</ID>
+    <ID>FunctionNaming:RoomUploadStorePersistenceTest.kt:RoomUploadStorePersistenceTest$@Test fun `checkpoint failure rolls back acknowledgement and batch removal`</ID>
+    <ID>FunctionNaming:RoomUploadStorePersistenceTest.kt:RoomUploadStorePersistenceTest$@Test fun `reopened database preserves exact request and newer local changes`</ID>
+    <ID>FunctionNaming:SilverAppearanceUiTest.kt:SilverAppearanceUiTest$@Test fun `class attendance uses the shared check action in both themes`</ID>
+    <ID>FunctionNaming:SilverAppearanceUiTest.kt:SilverAppearanceUiTest$@Test fun `duo forms and calendar remain usable with the shared controls`</ID>
+    <ID>FunctionNaming:SilverAppearanceUiTest.kt:SilverAppearanceUiTest$@Test fun `group management keeps text inset and separates the warning in both themes`</ID>
+    <ID>FunctionNaming:SilverAppearanceUiTest.kt:SilverAppearanceUiTest$@Test fun `main screen keeps actions aligned and management after add package in both themes`</ID>
+    <ID>FunctionNaming:StudentNotePersistenceTest.kt:StudentNotePersistenceTest$@Test fun `created updated and cleared notes survive reopening the database`</ID>
+    <ID>FunctionNaming:StudentPackageDialogWindowSizeUiTest.kt:StudentPackageDialogWindowSizeUiTest$@Test fun `short registration viewport shows a hint and permits scrolling to submit a duo note`</ID>
+    <ID>FunctionNaming:StudentPackageDialogWindowSizeUiTest.kt:StudentPackageDialogWindowSizeUiTest$@Test fun `short renewal viewport keeps actions visible while scrolling a prefilled duo note`</ID>
+    <ID>FunctionNaming:StudentPackageDialogWindowSizeUiTest.kt:StudentPackageDialogWindowSizeUiTest$@Test fun `single and duo registration forms fit in the taller initial viewport`</ID>
+    <ID>FunctionNaming:SyncConflictReviewDialogUiTest.kt:SyncConflictReviewDialogUiTest$@Test fun `a group deletion cannot select a version that loses newly registered students`</ID>
+    <ID>FunctionNaming:SyncConflictReviewDialogUiTest.kt:SyncConflictReviewDialogUiTest$@Test fun `a refreshed review clears selections from the previous versions`</ID>
+    <ID>FunctionNaming:SyncConflictReviewDialogUiTest.kt:SyncConflictReviewDialogUiTest$@Test fun `applying prevents duplicate submissions and dismissal`</ID>
+    <ID>FunctionNaming:SyncConflictReviewDialogUiTest.kt:SyncConflictReviewDialogUiTest$@Test fun `duplicate group conflict requires valid new name and submits it with device choice`</ID>
+    <ID>FunctionNaming:SyncConflictReviewDialogUiTest.kt:SyncConflictReviewDialogUiTest$@Test fun `each student requires an explicit selection before apply`</ID>
+    <ID>FunctionNaming:SyncConflictReviewDialogUiTest.kt:SyncConflictReviewDialogUiTest$@Test fun `failed review can be retried or postponed`</ID>
+    <ID>FunctionNaming:SyncConflictReviewDialogUiTest.kt:SyncConflictReviewDialogUiTest$@Test fun `independent changes can be combined without selecting an unrelated version`</ID>
+    <ID>LongMethod:AttendanceDatabaseFactoryTest.kt:AttendanceDatabaseFactoryTest$@Test fun `database persists data after close and reopen`</ID>
+    <ID>LongMethod:AttendanceMigration10To11Test.kt:AttendanceMigration10To11Test$@Test fun `migration attaches every existing group to one shared series and preserves data and pending sync`</ID>
+    <ID>LongMethod:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$@Test fun `nullable validity migration preserves snapshots attendance sessions queue and id sequences`</ID>
+    <ID>LongMethod:AttendanceMigration2To3Test.kt:AttendanceMigration2To3Test$@Test fun `migration preserves existing packages and defaults visit limit to one`</ID>
+    <ID>LongMethod:AttendanceMigration4To5Test.kt:AttendanceMigration4To5Test$private fun createVersion4Database</ID>
+    <ID>LongMethod:AttendanceMigration5To6Test.kt:AttendanceMigration5To6Test$@Test fun `migration adds empty notes while preserving students packages and attendance`</ID>
+    <ID>LongMethod:AttendanceMigration6To7Test.kt:AttendanceMigration6To7Test$@Test fun `migration preserves business data and backfills stable pending identities`</ID>
+    <ID>LongMethod:AttendanceMigration7To8Test.kt:AttendanceMigration7To8Test$@Test fun `migration preserves pending identities and assigns aggregate boundaries`</ID>
+    <ID>LongMethod:AttendanceMigration8To9Test.kt:AttendanceMigration8To9Test$@Test fun `migration preserves upload batch pending revisions and business data`</ID>
+    <ID>LongMethod:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$@Test fun `snapshot follows document cursor beyond five hundred documents`</ID>
+    <ID>LongMethod:RemoveStudentAttendancePersistenceTest.kt:RemoveStudentAttendancePersistenceTest$@Test fun `removed attendance stays deleted and both visits remain restored after reopening database`</ID>
+    <ID>MagicNumber:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$10</ID>
+    <ID>MagicNumber:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$20</ID>
+    <ID>MagicNumber:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$2026</ID>
+    <ID>MagicNumber:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$21</ID>
+    <ID>MagicNumber:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$480f</ID>
+    <ID>MagicNumber:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$800f</ID>
+    <ID>MagicNumber:AttendanceDatePickerDialogWindowSizeUiTest.kt:AttendanceDatePickerDialogWindowSizeUiTest$812f</ID>
+    <ID>MagicNumber:AttendanceMigration10To11Test.kt:AttendanceMigration10To11Test$10</ID>
+    <ID>MagicNumber:AttendanceMigration10To11Test.kt:AttendanceMigration10To11Test$12</ID>
+    <ID>MagicNumber:AttendanceMigration10To11Test.kt:AttendanceMigration10To11Test$19</ID>
+    <ID>MagicNumber:AttendanceMigration10To11Test.kt:AttendanceMigration10To11Test$20728L</ID>
+    <ID>MagicNumber:AttendanceMigration10To11Test.kt:AttendanceMigration10To11Test$23</ID>
+    <ID>MagicNumber:AttendanceMigration10To11Test.kt:AttendanceMigration10To11Test$7</ID>
+    <ID>MagicNumber:AttendanceMigration11To12Test.kt:AttendanceMigration11To12Test$12</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:13</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$10</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$12</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$199</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$20000L</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$5</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$6</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$8500</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$9</ID>
+    <ID>MagicNumber:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$99</ID>
+    <ID>MagicNumber:AttendanceMigration13To14Test.kt:AttendanceMigration13To14Test$10</ID>
+    <ID>MagicNumber:AttendanceMigration13To14Test.kt:AttendanceMigration13To14Test$12</ID>
+    <ID>MagicNumber:AttendanceMigration13To14Test.kt:AttendanceMigration13To14Test$13</ID>
+    <ID>MagicNumber:AttendanceMigration13To14Test.kt:AttendanceMigration13To14Test$14</ID>
+    <ID>MagicNumber:AttendanceMigration13To14Test.kt:AttendanceMigration13To14Test$15</ID>
+    <ID>MagicNumber:AttendanceMigration14To15Test.kt:AttendanceMigration14To15Test$10</ID>
+    <ID>MagicNumber:AttendanceMigration14To15Test.kt:AttendanceMigration14To15Test$14</ID>
+    <ID>MagicNumber:AttendanceMigration14To15Test.kt:AttendanceMigration14To15Test$15</ID>
+    <ID>MagicNumber:AttendanceMigration15To16Test.kt:AttendanceMigration15To16Test$10</ID>
+    <ID>MagicNumber:AttendanceMigration15To16Test.kt:AttendanceMigration15To16Test$1400</ID>
+    <ID>MagicNumber:AttendanceMigration15To16Test.kt:AttendanceMigration15To16Test$15</ID>
+    <ID>MagicNumber:AttendanceMigration15To16Test.kt:AttendanceMigration15To16Test$16</ID>
+    <ID>MagicNumber:AttendanceMigration15To16Test.kt:AttendanceMigration15To16Test$20000L</ID>
+    <ID>MagicNumber:AttendanceMigration15To16Test.kt:AttendanceMigration15To16Test$3</ID>
+    <ID>MagicNumber:AttendanceMigration15To16Test.kt:AttendanceMigration15To16Test$4</ID>
+    <ID>MagicNumber:AttendanceMigration16To17Test.kt:AttendanceMigration16To17Test$16</ID>
+    <ID>MagicNumber:AttendanceMigration16To17Test.kt:AttendanceMigration16To17Test$17</ID>
+    <ID>MagicNumber:AttendanceMigration16To17Test.kt:AttendanceMigration16To17Test$6</ID>
+    <ID>MagicNumber:AttendanceMigration3To4Test.kt:AttendanceMigration3To4Test$3</ID>
+    <ID>MagicNumber:AttendanceMigration3To4Test.kt:AttendanceMigration3To4Test$5</ID>
+    <ID>MagicNumber:AttendanceMigration4To5Test.kt:AttendanceMigration4To5Test$3</ID>
+    <ID>MagicNumber:AttendanceMigration5To6Test.kt:AttendanceMigration5To6Test$11</ID>
+    <ID>MagicNumber:AttendanceMigration5To6Test.kt:AttendanceMigration5To6Test$3</ID>
+    <ID>MagicNumber:AttendanceMigration5To6Test.kt:AttendanceMigration5To6Test$5</ID>
+    <ID>MagicNumber:AttendanceMigration5To6Test.kt:AttendanceMigration5To6Test$7</ID>
+    <ID>MagicNumber:AttendanceMigration7To8Test.kt:AttendanceMigration7To8Test$11</ID>
+    <ID>MagicNumber:AttendanceMigration7To8Test.kt:AttendanceMigration7To8Test$7</ID>
+    <ID>MagicNumber:AttendanceMigration7To8Test.kt:AttendanceMigration7To8Test$8</ID>
+    <ID>MagicNumber:AttendanceMigration8To9Test.kt:AttendanceMigration8To9Test$11</ID>
+    <ID>MagicNumber:AttendanceMigration8To9Test.kt:AttendanceMigration8To9Test$20728L</ID>
+    <ID>MagicNumber:AttendanceMigration8To9Test.kt:AttendanceMigration8To9Test$7</ID>
+    <ID>MagicNumber:AttendanceMigration9To10Test.kt:AttendanceMigration9To10Test$7</ID>
+    <ID>MagicNumber:AttendancePolishUiTest.kt:AttendancePolishUiTest$0.02f</ID>
+    <ID>MagicNumber:AttendancePolishUiTest.kt:AttendancePolishUiTest$10f</ID>
+    <ID>MagicNumber:FirestoreClassAttendanceEmulatorTest.kt:FirestoreClassAttendanceEmulatorTest$10</ID>
+    <ID>MagicNumber:FirestoreClassAttendanceEmulatorTest.kt:FirestoreClassAttendanceEmulatorTest$3</ID>
+    <ID>MagicNumber:FirestoreClassAttendanceEmulatorTest.kt:FirestoreClassAttendanceEmulatorTest$4</ID>
+    <ID>MagicNumber:FirestoreConflictEmulatorTest.kt:FirestoreConflictEmulatorTest$4</ID>
+    <ID>MagicNumber:FirestoreGroupDeletionEmulatorTest.kt:FirestoreGroupDeletionEmulatorTest$100</ID>
+    <ID>MagicNumber:FirestorePackageRenewalEmulatorTest.kt:FirestorePackageRenewalEmulatorTest$100</ID>
+    <ID>MagicNumber:FirestorePackageRenewalEmulatorTest.kt:FirestorePackageRenewalEmulatorTest$4</ID>
+    <ID>MagicNumber:FirestorePackageRenewalEmulatorTest.kt:FirestorePackageRenewalEmulatorTest$5</ID>
+    <ID>MagicNumber:FirestorePackageRenewalEmulatorTest.kt:FirestorePackageRenewalEmulatorTest$6</ID>
+    <ID>MagicNumber:FirestorePackageRenewalEmulatorTest.kt:FirestorePackageRenewalEmulatorTest$8</ID>
+    <ID>MagicNumber:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$250</ID>
+    <ID>MagicNumber:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$4</ID>
+    <ID>MagicNumber:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$501</ID>
+    <ID>MagicNumber:FirestorePullEmulatorTest.kt:FirestorePullEmulatorTest$8</ID>
+    <ID>MagicNumber:FirestoreUploadEmulatorTest.kt:FirestoreUploadEmulatorTest$8</ID>
+    <ID>MagicNumber:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$11</ID>
+    <ID>MagicNumber:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$2026</ID>
+    <ID>MagicNumber:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$3</ID>
+    <ID>MagicNumber:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$5</ID>
+    <ID>MagicNumber:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$6</ID>
+    <ID>MagicNumber:RemoveFirstAttendancePersistenceTest.kt:RemoveFirstAttendancePersistenceTest$8</ID>
+    <ID>MagicNumber:RemoveStudentAttendancePersistenceTest.kt:RemoveStudentAttendancePersistenceTest$6</ID>
+    <ID>MagicNumber:RenewStudentPackagePersistenceTest.kt:RenewStudentPackagePersistenceTest$100</ID>
+    <ID>MagicNumber:RenewStudentPackagePersistenceTest.kt:RenewStudentPackagePersistenceTest$4</ID>
+    <ID>MagicNumber:RenewStudentPackagePersistenceTest.kt:RenewStudentPackagePersistenceTest$5</ID>
+    <ID>MagicNumber:RenewStudentPackagePersistenceTest.kt:RenewStudentPackagePersistenceTest$6</ID>
+    <ID>MagicNumber:SilverAppearanceUiTest.kt:SilverAppearanceUiTest$12f</ID>
+    <ID>MagicNumber:SilverAppearanceUiTest.kt:SilverAppearanceUiTest$48</ID>
+    <ID>MagicNumber:StudentPackageDialogWindowSizeUiTest.kt:StudentPackageDialogWindowSizeUiTest$480f</ID>
+    <ID>MagicNumber:StudentPackageDialogWindowSizeUiTest.kt:StudentPackageDialogWindowSizeUiTest$55f</ID>
+    <ID>MagicNumber:StudentPackageDialogWindowSizeUiTest.kt:StudentPackageDialogWindowSizeUiTest$560f</ID>
+    <ID>MagicNumber:StudentPackageDialogWindowSizeUiTest.kt:StudentPackageDialogWindowSizeUiTest$800f</ID>
+    <ID>MagicNumber:StudentPackageDialogWindowSizeUiTest.kt:StudentPackageDialogWindowSizeUiTest$812f</ID>
+    <ID>MaxLineLength:AttendanceMigration12To13Test.kt:AttendanceMigration12To13Test$"INSERT INTO sync_records VALUES ('PACKAGE_TYPE', '9', 'custom-cloud-id', 2, 1, 0, NULL, 'PACKAGE_TYPE:9')"</ID>
+    <ID>MaxLineLength:AttendanceMigration14To15Test.kt:AttendanceMigration14To15Test$"INSERT INTO sync_records VALUES ('STUDENT_GROUP','1','default-group-a',1,0,0,NULL,'STUDENT_GROUP:1')"</ID>
+  </CurrentIssues>
+</SmellBaseline>
