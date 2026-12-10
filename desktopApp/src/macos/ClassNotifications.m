@@ -41,11 +41,20 @@ static jstring ToJava(JNIEnv *env, NSString *value) {
     return result;
 }
 
+static void ClearPendingException(JNIEnv *env) {
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionDescribe(env);
+        (*env)->ExceptionClear(env);
+    }
+}
+
 static void SendEvent(NSString *kind, NSString *identifier) {
     WithEnv(^(JNIEnv *env) {
+        if (eventConsumer == NULL) return;
         jstring javaKind = ToJava(env, kind);
         jstring javaId = ToJava(env, identifier);
         (*env)->CallVoidMethod(env, eventConsumer, acceptEvent, javaKind, javaId);
+        ClearPendingException(env);
         (*env)->DeleteLocalRef(env, javaId);
         (*env)->DeleteLocalRef(env, javaKind);
     });
@@ -70,6 +79,7 @@ static void Complete(jobject callback, NSString *value, NSArray<NSString *> *val
             result = array;
         }
         (*env)->CallVoidMethod(env, callback, accept, result);
+        ClearPendingException(env);
         (*env)->DeleteLocalRef(env, result);
         (*env)->DeleteLocalRef(env, type);
         (*env)->DeleteGlobalRef(env, callback);
@@ -133,6 +143,7 @@ static NSArray<NSString *> *FromJavaArray(JNIEnv *env, jobjectArray array) {
 @end
 
 static SimplioNotificationDelegate *notificationDelegate;
+static BOOL notificationsInitialized = NO;
 
 static UNUserNotificationCenter *Center(void) {
     return [UNUserNotificationCenter currentNotificationCenter];
@@ -170,8 +181,12 @@ JNIEXPORT jboolean JNICALL JNI_METHOD(nativeInitialize)(
         acceptEvent = (*env)->GetMethodID(env, type, "accept", "(Ljava/lang/Object;Ljava/lang/Object;)V");
         (*env)->DeleteLocalRef(env, type);
         if (acceptEvent == NULL) return JNI_FALSE;
-        eventConsumer = (*env)->NewGlobalRef(env, events);
-        if (eventConsumer == NULL) return JNI_FALSE;
+        jobject newConsumer = (*env)->NewGlobalRef(env, events);
+        if (newConsumer == NULL) return JNI_FALSE;
+        if (eventConsumer != NULL) (*env)->DeleteGlobalRef(env, eventConsumer);
+        eventConsumer = newConsumer;
+        if (notificationsInitialized) return JNI_TRUE;
+        notificationsInitialized = YES;
         notificationDelegate = [SimplioNotificationDelegate new];
         center.delegate = notificationDelegate;
         UNNotificationCategory *category =

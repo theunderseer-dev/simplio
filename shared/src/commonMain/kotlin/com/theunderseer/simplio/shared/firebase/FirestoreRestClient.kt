@@ -219,10 +219,14 @@ class FirestoreRestClient(
 
     private suspend fun checkStatus(response: HttpResponse) {
         if (response.status.value in 200..299) return
-        val status = runCatching {
+        val status = try {
             Json.parseToJsonElement(response.bodyAsText()).jsonObject["error"]?.jsonObject
                 ?.get("status")?.jsonPrimitive?.content
-        }.getOrNull()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
+        }
         val kind = when (status) {
             "FAILED_PRECONDITION", "ALREADY_EXISTS", "ABORTED" -> FirestoreFailureKind.CONFLICT
             "UNAUTHENTICATED" -> FirestoreFailureKind.AUTHENTICATION

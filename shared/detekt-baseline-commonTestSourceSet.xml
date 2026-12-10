@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MayBeConstant:InputTestData.kt:InputTestData$val editableNumber = "123"</ID>
+    <ID>MayBeConstant:InputTestData.kt:InputTestData$val email = "teacher+classes@example.com"</ID>
+    <ID>MayBeConstant:InputTestData.kt:InputTestData$val number = "8"</ID>
+    <ID>MayBeConstant:InputTestData.kt:InputTestData$val passwordWithSpaces = " pass + 123 "</ID>
+    <ID>MayBeConstant:InputTestData.kt:InputTestData$val singleLineText = "Zoë + 2 · ヨガ"</ID>
+  </CurrentIssues>
+</SmellBaseline>
