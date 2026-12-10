@@ -52,7 +52,11 @@ internal class MacClassNotificationCenter private constructor() : ClassNotificat
 
     private suspend fun <T> awaitCallback(start: (Consumer<T>) -> Unit): T =
         suspendCancellableCoroutine { continuation ->
-            start(Consumer { continuation.resume(it) })
+            start(
+                Consumer { value ->
+                    if (continuation.isActive) continuation.resume(value)
+                },
+            )
         }
 
     private external fun nativeInitialize(events: BiConsumer<String, String>, diagnostics: Boolean): Boolean

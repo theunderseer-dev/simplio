@@ -1,0 +1,20 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:DesktopAttendanceContent.kt:@Composable private fun AttendanceSessionContent</ID>
+    <ID>LongMethod:DesktopAttendanceContent.kt:@Composable private fun AttendanceSessionContent</ID>
+    <ID>MagicNumber:ClassNotificationIdentity.kt:ClassNotificationIdentity.Companion$280</ID>
+    <ID>MagicNumber:ClassNotificationIdentity.kt:ClassNotificationIdentity.Companion$64</ID>
+    <ID>MagicNumber:DesktopDatabaseManager.kt:DesktopDatabaseManager$64</ID>
+    <ID>MagicNumber:MacClassNotificationCenter.kt:MacClassNotificationCenter$10_000</ID>
+    <ID>ReturnCount:ClassNotificationIdentity.kt:ClassNotificationIdentity.Companion$fun parse: ClassNotificationIdentity?</ID>
+    <ID>ReturnCount:DesktopDatabaseManager.kt:DesktopDatabaseManager$@Synchronized fun selectAccount: AccountDatabaseSelection</ID>
+    <ID>ReturnCount:MacClassNotificationCenter.kt:MacClassNotificationCenter.Companion$fun open: MacClassNotificationCenter?</ID>
+    <ID>ReturnCount:MacFirebaseSessionStore.kt:MacFirebaseSessionStore.Companion$fun open: MacFirebaseSessionStore?</ID>
+    <ID>TooGenericExceptionCaught:DesktopAttendanceContent.kt:error: Exception</ID>
+    <ID>TooGenericExceptionCaught:DesktopAttendanceReminders.kt:DesktopAttendanceReminders$error: Exception</ID>
+    <ID>TooGenericExceptionCaught:DesktopDatabaseManager.kt:DesktopDatabaseManager.Companion$error: Exception</ID>
+    <ID>TooManyFunctions:MacClassNotificationCenter.kt:MacClassNotificationCenter : ClassNotificationCenter</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -36,6 +36,10 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
     private val sessionGroups = sessionConflictGroups(device.values.toList(), server.values.toList(), local)
     private val deviceGroups = owners(device).mapValues { (_, group) -> sessionGroups[group] ?: group }
     private val serverGroups = owners(server).mapValues { (_, group) -> sessionGroups[group] ?: group }
+    private val deviceByGroup = device.values.groupBy { checkNotNull(deviceGroups[it.key]) }
+    private val serverByGroup = server.values.groupBy { checkNotNull(serverGroups[it.key]) }
+    private val deviceLookup = ConflictLookup(device.values)
+    private val serverLookup = ConflictLookup(server.values)
     private val originalGroups = local.pending.map { checkNotNull(deviceGroups[it.entityType to it.cloudId]) }.toSet()
 
     // A new local student/package may depend on a catalog entry removed by another device.
@@ -55,25 +59,29 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
             }
             parents.filter { server[it]?.isDeleted == true }.map { document.key to it }
         }
+    private val serverLiveStudentsByGroup = server.values.filter { it.type == SyncEntityType.STUDENT && !it.isDeleted }
+        .mapTo(HashSet()) { it.string("groupId") }
+    private val serverLivePackagesByType =
+        server.values.filter { it.type == SyncEntityType.STUDENT_PACKAGE && !it.isDeleted }
+            .mapTo(HashSet()) { it.string("packageTypeId") }
+    private val serverLiveGroupsBySchedule =
+        server.values.filter { it.type == SyncEntityType.STUDENT_GROUP && !it.isDeleted }
+            .flatMapTo(HashSet()) { it.scheduleIds().orEmpty() }
+    private val serverLiveCatalogByTypeAndName = server.values.filter {
+        it.type in setOf(SyncEntityType.STUDENT_GROUP, SyncEntityType.PACKAGE_TYPE) &&
+            !it.isDeleted &&
+            !it.isArchivedPackageType()
+    }.associateBy { it.type to normalizedGroupName(it.string("name")) }
     private val forcedGroups = removedParents.flatMap { (child, parent) ->
         listOf(checkNotNull(deviceGroups[child]), checkNotNull(deviceGroups[parent]))
     }.toSet() + device.values.filter { document ->
         document.isDeleted &&
             deviceGroups[document.key] in originalGroups &&
-            server.values.any { remote ->
-                !remote.isDeleted &&
-                    when (document.type) {
-                        SyncEntityType.STUDENT_GROUP ->
-                            remote.type == SyncEntityType.STUDENT &&
-                                remote.string("groupId") == document.cloudId
-                        SyncEntityType.PACKAGE_TYPE ->
-                            remote.type == SyncEntityType.STUDENT_PACKAGE &&
-                                remote.string("packageTypeId") == document.cloudId
-                        SyncEntityType.CLASS_SCHEDULE ->
-                            remote.type == SyncEntityType.STUDENT_GROUP &&
-                                document.cloudId in remote.scheduleIds().orEmpty()
-                        else -> false
-                    }
+            when (document.type) {
+                SyncEntityType.STUDENT_GROUP -> document.cloudId in serverLiveStudentsByGroup
+                SyncEntityType.PACKAGE_TYPE -> document.cloudId in serverLivePackagesByType
+                SyncEntityType.CLASS_SCHEDULE -> document.cloudId in serverLiveGroupsBySchedule
+                else -> false
             }
     }.map { checkNotNull(deviceGroups[it.key]) }
     val pendingGroups = originalGroups + forcedGroups
@@ -85,20 +93,15 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
             !it.isArchivedPackageType() &&
             deviceGroups[it.key] in originalGroups
     }.mapNotNull { localGroup ->
-        val remote = server.values.firstOrNull {
-            it.type == localGroup.type &&
-                !it.isDeleted &&
-                !it.isArchivedPackageType() &&
-                it.key != localGroup.key &&
-                normalizedGroupName(it.string("name")) == normalizedGroupName(localGroup.string("name"))
-        }
+        val remote = serverLiveCatalogByTypeAndName[localGroup.type to normalizedGroupName(localGroup.string("name"))]
+            ?.takeIf { it.key != localGroup.key }
         remote?.let { checkNotNull(deviceGroups[localGroup.key]) to it }
     }.toMap()
     val conflictingKeys = pendingGroups.filter { group ->
         group in nameCollisions ||
             group in forcedGroups ||
             group in changedGroups &&
-            contentFor(device, deviceGroups, group) != contentFor(server, serverGroups, group)
+            contentFor(deviceByGroup, group) != contentFor(serverByGroup, group)
     }.toSet()
 
     fun groupFor(key: CloudKey): String {
@@ -111,38 +114,36 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
         }
     }
 
-    fun items(): List<SyncConflictItem> = conflictingKeys.sorted().map { group ->
-        val deviceRows = device.values.filter { deviceGroups[it.key] == group }
-        val cloudRows = nameCollisions[group]?.let { listOf(it) }
-            ?: server.values.filter { serverGroups[it.key] == group }
-        SyncConflictItem(
-            group,
-            label(deviceRows, cloudRows),
-            conflictDetails(deviceRows, device.values.toList()),
-            conflictDetails(cloudRows, server.values.toList()),
-            deviceChoiceAllowed = canChoose(group, ConflictChoice.DEVICE),
-            cloudChoiceAllowed = canChoose(group, ConflictChoice.CLOUD),
-            deviceClasses = classSessionSummaries(deviceRows, device.values.toList()),
-            cloudClasses = classSessionSummaries(cloudRows, server.values.toList()),
-            requiresGroupRename = group in nameCollisions && renameDocument(group).type == SyncEntityType.STUDENT_GROUP,
-            requiresPackageRename = group in nameCollisions &&
-                renameDocument(
-                    group,
-                ).type == SyncEntityType.PACKAGE_TYPE,
-            unavailablePackageNames = if (group in nameCollisions) {
-                (device.values + server.values)
-                    .filter { it.type == SyncEntityType.PACKAGE_TYPE && !it.isDeleted && !it.isArchivedPackageType() }
-                    .map { it.string("name") }
-            } else {
-                emptyList()
-            },
-            unavailableGroupNames = if (group in nameCollisions) {
-                (device.values + server.values)
-                    .filter { it.type == SyncEntityType.STUDENT_GROUP && !it.isDeleted }.map { it.string("name") }
-            } else {
-                emptyList()
-            },
-        )
+    fun items(): List<SyncConflictItem> {
+        val unavailablePackages by lazy {
+            (device.values + server.values)
+                .filter { it.type == SyncEntityType.PACKAGE_TYPE && !it.isDeleted && !it.isArchivedPackageType() }
+                .map { it.string("name") }
+        }
+        val unavailableGroups by lazy {
+            (device.values + server.values)
+                .filter { it.type == SyncEntityType.STUDENT_GROUP && !it.isDeleted }
+                .map { it.string("name") }
+        }
+        return conflictingKeys.sorted().map { group ->
+            val deviceRows = deviceByGroup[group].orEmpty()
+            val cloudRows = nameCollisions[group]?.let { listOf(it) } ?: serverByGroup[group].orEmpty()
+            val hasNameCollision = group in nameCollisions
+            SyncConflictItem(
+                group,
+                label(deviceRows, cloudRows),
+                conflictDetails(deviceRows, deviceLookup),
+                conflictDetails(cloudRows, serverLookup),
+                deviceChoiceAllowed = canChoose(group, ConflictChoice.DEVICE),
+                cloudChoiceAllowed = canChoose(group, ConflictChoice.CLOUD),
+                deviceClasses = classSessionSummaries(deviceRows, deviceLookup),
+                cloudClasses = classSessionSummaries(cloudRows, serverLookup),
+                requiresGroupRename = hasNameCollision && renameDocument(group).type == SyncEntityType.STUDENT_GROUP,
+                requiresPackageRename = hasNameCollision && renameDocument(group).type == SyncEntityType.PACKAGE_TYPE,
+                unavailablePackageNames = if (hasNameCollision) unavailablePackages else emptyList(),
+                unavailableGroupNames = if (hasNameCollision) unavailableGroups else emptyList(),
+            )
+        }
     }
 
     fun merge(
@@ -163,10 +164,10 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
             if (choices[group] == ConflictChoice.CLOUD) return@forEach
             // Choosing a student version includes every purchased package and attendance in that version.
             // Remote-only children become tombstones, rather than surviving an obsolete package selection.
-            server.values.filter { serverGroups[it.key] == group && deviceGroups[it.key] != group }.forEach {
+            serverByGroup[group].orEmpty().filter { deviceGroups[it.key] != group }.forEach {
                 merged[it.key] = it.copy(fields = tombstoneFields())
             }
-            device.values.filter { deviceGroups[it.key] == group }.forEach { document ->
+            deviceByGroup[group].orEmpty().forEach { document ->
                 val renamed = catalogRenames[group]?.takeIf { document.key == renameDocument(group).key }
                 merged[document.key] = if (renamed == null) {
                     document
@@ -187,18 +188,19 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
                 }
             }
         }
-        catalogRenames.keys.forEach { group ->
-            val localGroup = renameDocument(group)
-            val desired = checkNotNull(merged[localGroup.key])
-            require(
-                merged.values.none {
-                    it.key != desired.key &&
-                        it.type == desired.type &&
-                        !it.isDeleted &&
-                        !it.isArchivedPackageType() &&
-                        normalizedGroupName(it.string("name")) == normalizedGroupName(desired.string("name"))
-                },
-            )
+        if (catalogRenames.isNotEmpty()) {
+            val catalogByTypeAndName = merged.values.filter {
+                !it.isDeleted &&
+                    !it.isArchivedPackageType() &&
+                    it.type in setOf(SyncEntityType.STUDENT_GROUP, SyncEntityType.PACKAGE_TYPE)
+            }.groupBy { it.type to normalizedGroupName(it.string("name")) }
+            catalogRenames.keys.forEach { group ->
+                val localGroup = renameDocument(group)
+                val desired = checkNotNull(merged[localGroup.key])
+                val key = desired.type to normalizedGroupName(desired.string("name"))
+                val matches = catalogByTypeAndName[key].orEmpty()
+                require(matches.none { it.key != desired.key })
+            }
         }
         // Independent offline deletions can jointly remove the last groups although neither device saw itself as last.
         // The series stops when the complete account graph loses its final group during reconciliation.
@@ -229,10 +231,9 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
 
     private fun canChoose(group: String, choice: ConflictChoice): Boolean {
         val chosen = if (choice == ConflictChoice.DEVICE) device else server
-        val other = if (choice == ConflictChoice.DEVICE) server else device
-        val owners = if (choice == ConflictChoice.DEVICE) deviceGroups else serverGroups
-        val otherOwners = if (choice == ConflictChoice.DEVICE) serverGroups else deviceGroups
-        val rows = chosen.values.filter { owners[it.key] == group }
+        val chosenByGroup = if (choice == ConflictChoice.DEVICE) deviceByGroup else serverByGroup
+        val otherByGroup = if (choice == ConflictChoice.DEVICE) serverByGroup else deviceByGroup
+        val rows = chosenByGroup[group].orEmpty()
         val removesGroups = rows.any {
             it.type == SyncEntityType.STUDENT_GROUP &&
                 it.isDeleted ||
@@ -242,16 +243,15 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
         }
         if (!removesGroups) return true
         // Explicit student tombstones remain valid; group deletion alone must not delete newly added students.
-        return other.values.none {
-            otherOwners[it.key] == group && it.type == SyncEntityType.STUDENT && !it.isDeleted && it.key !in chosen
+        return otherByGroup[group].orEmpty().none {
+            it.type == SyncEntityType.STUDENT && !it.isDeleted && it.key !in chosen
         }
     }
 
     private fun renameDocument(group: String): AttendanceCloudDocument {
         val collision = checkNotNull(nameCollisions[group])
-        return device.values.single {
-            deviceGroups[it.key] == group &&
-                it.type == collision.type &&
+        return deviceByGroup[group].orEmpty().single {
+            it.type == collision.type &&
                 !it.isDeleted &&
                 normalizedGroupName(it.string("name")) == normalizedGroupName(collision.string("name"))
         }
@@ -292,11 +292,8 @@ internal class ConflictPlan(val local: ConflictLocalSnapshot, val cloud: Attenda
         }
     }
 
-    private fun contentFor(
-        rows: Map<CloudKey, AttendanceCloudDocument>,
-        owners: Map<CloudKey, String>,
-        group: String,
-    ) = rows.filterKeys { owners[it] == group }.mapValues { it.value.content() }
+    private fun contentFor(byGroup: Map<String, List<AttendanceCloudDocument>>, group: String) =
+        byGroup[group].orEmpty().associate { it.key to it.content() }
 
     private fun label(deviceRows: List<AttendanceCloudDocument>, cloudRows: List<AttendanceCloudDocument>): String {
         val rows = deviceRows + cloudRows

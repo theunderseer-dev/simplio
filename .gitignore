@@ -18,5 +18,7 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+firebase-debug.log
+firestore-debug.log
 /desktopApp/src/desktopMain/resources/firebase.properties
 /iosApp/Firebase.local.xcconfig

@@ -139,63 +139,71 @@ internal fun mapCloudSnapshot(
             validityExtensions = it.validityExtensions(),
         )
     }
+    val studentsById = students.associateBy { it.id }
+    val packagesById = packages.associateBy { it.id }
+    val scheduleIdsByGroup = groupSchedules.groupBy({ it.groupId }, { it.scheduleId })
+    val sessionCache = HashMap<Pair<String, Long>, Set<String>>()
+    fun sessionIdsFor(scheduleId: String, day: Long): Set<String> = sessionCache.getOrPut(scheduleId to day) {
+        val date = LocalDate.fromEpochDays(day)
+        schedulesById.getValue(scheduleId).sessionsBetween(date, date).mapTo(HashSet()) { it.id }
+    }
     val attendance = documents.live(SyncEntityType.ATTENDANCE).map {
         val packageCloudId = it.text("packageId")
         val day = it.number("attendedOnEpochDay").also { value -> LocalDate.fromEpochDays(value) }
         require(it.cloudId == "${packageCloudId}_$day")
         val packageId = parent(SyncEntityType.STUDENT_PACKAGE, packageCloudId)
-        val groupId = students.single { student ->
-            student.id ==
-                packages.single { pack -> pack.id == packageId }.studentId
-        }
-            .groupId
-        val groupScheduleIds = groupSchedules.filter { link -> link.groupId == groupId }.map { link -> link.scheduleId }
+        val groupId = studentsById.getValue(packagesById.getValue(packageId).studentId).groupId
+        val groupScheduleIds = scheduleIdsByGroup[groupId].orEmpty()
         val sessionId = if ("sessionId" in it.fields) it.text("sessionId") else null
         if (sessionId != null) {
             require(it.number("schemaVersion") == 2L)
-            val sessions = groupScheduleIds.flatMap { scheduleId ->
-                schedulesById.getValue(
-                    scheduleId,
-                ).sessionsBetween(LocalDate.fromEpochDays(day), LocalDate.fromEpochDays(day))
-            }
-            require(sessions.any { session -> session.id == sessionId })
+            require(groupScheduleIds.any { scheduleId -> sessionId in sessionIdsFor(scheduleId, day) })
         }
         AttendanceEntity(packageId, day, it.int("visitCount"), sessionId)
     }
+    val groupsBySchedule = groupSchedules.groupBy({ it.scheduleId }, { it.groupId })
+    val studentIdsByGroup = students.groupBy({ it.groupId }, { it.id })
+    val packageIdsByStudent = packages.groupBy({ it.studentId }, { it.id })
+    val attendanceSessionIds = attendance.mapNotNullTo(HashSet()) { it.sessionId }
+    val legacyAttendanceByDay = attendance.filter { it.sessionId == null }
+        .groupBy({ it.attendedOnEpochDay }, { it.packageId })
+        .mapValues { (_, ids) -> ids.toHashSet() }
     val classSessions = documents.live(SyncEntityType.CLASS_SESSION).map { document ->
         require(document.number("schemaVersion") == 1L)
         val scheduleId = document.text("scheduleId")
         val day = document.number("dateEpochDay")
-        val date = LocalDate.fromEpochDays(day)
-        val schedule = checkNotNull(schedulesById[scheduleId])
-        require(schedule.sessionsBetween(date, date).any { it.id == document.cloudId })
+        LocalDate.fromEpochDays(day)
+        require(scheduleId in schedulesById)
+        require(document.cloudId in sessionIdsFor(scheduleId, day))
         val status = document.text("status")
         require(status in setOf("HELD", "CANCELLED"))
         if (status == "CANCELLED") {
-            val groupIds = groupSchedules.filter { it.scheduleId == scheduleId }.map { it.groupId }.toSet()
-            val studentIds = students.filter { it.groupId in groupIds }.map { it.id }.toSet()
-            val packageIds = packages.filter { it.studentId in studentIds }.map { it.id }.toSet()
-            require(
-                attendance.none {
-                    it.sessionId == document.cloudId ||
-                        it.sessionId == null &&
-                        it.attendedOnEpochDay == day &&
-                        it.packageId in packageIds
-                },
-            )
+            require(document.cloudId !in attendanceSessionIds)
+            val legacyPackages = legacyAttendanceByDay[day]
+            if (!legacyPackages.isNullOrEmpty()) {
+                val hasLegacyVisit = groupsBySchedule[scheduleId].orEmpty().any { groupId ->
+                    studentIdsByGroup[groupId].orEmpty().any { studentId ->
+                        packageIdsByStudent[studentId].orEmpty().any { it in legacyPackages }
+                    }
+                }
+                require(!hasLegacyVisit)
+            }
         }
         ClassSessionStateEntity(document.cloudId, scheduleId, day, status)
     }
-    val attendanceKeys = attendance.map { it.packageId to it.attendedOnEpochDay }
+    val classSessionsById = classSessions.associateBy { it.sessionId }
+    require(classSessionsById.size == classSessions.size)
     packages.forEach { pack ->
         pack.validityExtensions.keys.forEach { sessionId ->
-            val decision = checkNotNull(classSessions.singleOrNull { it.sessionId == sessionId })
+            val decision = checkNotNull(classSessionsById[sessionId])
             require(decision.status == "CANCELLED" && decision.dateEpochDay >= pack.purchasedOnEpochDay)
         }
     }
-    require(attendanceKeys.distinct().size == attendance.size)
+    val attendanceKeys = attendance.mapTo(HashSet(attendance.size)) { it.packageId to it.attendedOnEpochDay }
+    require(attendanceKeys.size == attendance.size)
+    val attendanceByPackage = attendance.groupBy { it.packageId }
     val restoredPackages = packages.map { pack ->
-        val visits = attendance.filter { it.packageId == pack.id }
+        val visits = attendanceByPackage[pack.id].orEmpty()
         require(
             visits.all {
                 it.attendedOnEpochDay >= pack.purchasedOnEpochDay && it.visitCount in 1..pack.maxVisitsPerAttendance
@@ -211,7 +219,8 @@ internal fun mapCloudSnapshot(
         }
         pack.copy(startedOnEpochDay = start)
     }
-    require(students.all { student -> restoredPackages.any { it.studentId == student.id } })
+    val studentsWithPackages = restoredPackages.mapTo(HashSet(restoredPackages.size)) { it.studentId }
+    require(students.all { it.id in studentsWithPackages })
     val packageOwner = restoredPackages.associate { it.id to it.studentId }
     val records = documents.map { document ->
         val key = document.type to document.cloudId

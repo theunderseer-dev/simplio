@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:IosAttendanceHome.kt:@Suppress("FunctionNaming") // Compose UI functions use PascalCase. @Composable fun IosAttendanceHome</ID>
+    <ID>LongMethod:IosAttendanceHome.kt:@Suppress("FunctionNaming") // Compose UI functions use PascalCase. @Composable fun IosAttendanceHome</ID>
+  </CurrentIssues>
+</SmellBaseline>
