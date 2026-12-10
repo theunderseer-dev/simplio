@@ -49,13 +49,16 @@ The keyboard changes the layout of the active form while the underlying roster s
 
 ## Boundaries
 
-- `:iosApp` owns the SwiftUI app, Compose host, Firebase configuration, iOS Keychain adapter, and
-  account database paths.
+- `:iosApp` owns the SwiftUI app, Compose host, Firebase configuration, iOS Keychain adapter,
+  account database paths, and `IosAttendanceSession` (Koin composition, `createAttendanceDatabase`,
+  and default `PackageTypeSeeder` / `StudentGroupSeeder` initialization before starting sync).
 - `:shared` owns the Firebase sign-in screen, session manager, storage contract, and REST clients.
   The iOS HTTP engine uses Ktor Darwin.
-- `:feature:attendance` owns the session, Room import and queries, roster, and screen state.
-  Desktop and iOS share the dependency graph, date rules, dialogs, and use cases for creation,
-  attendance, and notes. The mobile roster, quick actions, and student details use Compose in `iosMain`.
+- `:feature:attendance` owns the Room import and queries, sync coordinator, roster, and screen state.
+  iOS intentionally stays a lightweight mobile companion (roster, student details and notes,
+  check/uncheck/renew, quick-add student/package/schedule, swipe-delete) sharing domain rules,
+  date rules, dialogs, and use cases with Desktop. The mobile roster, quick actions, and student
+  details use Compose in `iosMain`.
 
 Pull down from the top of Attendance to request a sync. The indicator appears below the
 title while sync is running, and VoiceOver offers Refresh as an action on the title.
@@ -117,11 +120,12 @@ Use a verified test account authorized to read attendance in that project.
 ## Continuous integration
 
 The [iOS Build & Tests job](../../.github/workflows/ci.yml) runs alongside the Ubuntu
-checks on macOS ARM64. It uses JDK 21 and Xcode 26.4, the Xcode version listed for this
+and macOS Desktop checks on macOS ARM64. It uses JDK 21 and Xcode 26.4, the Xcode version listed for this
 project's Kotlin release in the [Kotlin compatibility guide](https://kotlinlang.org/docs/multiplatform/multiplatform-compatibility-guide.html#version-compatibility).
-The job boots an iPhone simulator for the selected SDK and builds the `Simplio` scheme without
-signing. Gradle runs the Keychain, roster, student details, quick actions, date picker, and
-swipe tests with local fixtures. Detekt checks Attendance's `iosMain` and `iosTest` source sets.
+The job boots an iPhone simulator for the selected SDK, builds the `Simplio` scheme without
+signing, runs `:iosApp:iosSimulatorArm64Test`, `:shared:iosSimulatorArm64Test`, and
+`:feature:attendance:iosSimulatorArm64Test` (all `commonTest` + `iosTest` suites except Desktop-locale
+Material3 `DatePicker` UI tests), and runs Detekt across all iOS source sets.
 
 ## Local verification
 

@@ -44,16 +44,11 @@ Responsible for desktop-specific application concerns:
 
 Feature-specific business rules should not live here.
 
-For Attendance, `desktopApp` currently owns the application composition root,
-provides the macOS database path, initializes default package types, and closes
-the feature database when the application exits.
+For Attendance, `desktopApp` owns the `DesktopAttendanceSession` composition root (Koin + account-scoped database), provides the macOS database path, initializes default package types and student groups before sync starts, and closes the feature database when the application exits.
 
 ### iosApp
 
-Owns the iOS entry point, Xcode settings, Firebase client configuration, and
-composition of the signed-in attendance screen. The feature owns the list and
-its data flow. See [iOS attendance](architecture/ios-attendance.md) for
-the mobile workflow and how to run it.
+Owns the iOS entry point, Xcode settings, Firebase client configuration, `IosAttendanceSession` composition root (Koin + account-scoped database + default catalog seeding), and Keychain session storage. The feature owns the lightweight mobile roster and its data flow. See [iOS attendance](architecture/ios-attendance.md) for the mobile workflow and how to run it.
 
 ### feature:attendance
 
@@ -78,19 +73,20 @@ from desktop-specific infrastructure:
 
 ```text
 commonMain
-├── domain models and rules
-├── repository contracts
-├── use cases
-├── Room schema and DAOs
-├── Room repository implementations
-├── transaction handling
-└── default package seeding
+├── domain models, schedules, and rules
+├── repository contracts and use cases
+├── Room schema (v17), DAOs, entities, and migrations
+├── Room repository implementations and transaction runner
+├── Firestore sync coordinator, outbox, pull, and conflict resolution
+├── Koin feature module (`attendanceModule`)
+├── default catalog seeders
+└── shared presentation state, ViewModel, and Compose UI
 
 desktopMain
-└── file-backed AttendanceDatabase creation
+└── file-backed AttendanceDatabase creation and desktop schedule helpers
 
 iosMain
-└── account-scoped attendance session with a file-backed AttendanceDatabase
+└── lightweight iOS attendance UI (`IosAttendanceHome`, `AttendanceRosterScreen`, `IosStudentDetailsScreen`) and file-backed AttendanceDatabase creation
 ```
 
 `commonTest` contains platform-independent behavior and persistence integration
@@ -110,22 +106,14 @@ Code should not be moved into `shared` in anticipation of possible future reuse.
 Attendance persistence uses Room with SQLite.
 
 The Attendance feature defines how its database is structured and how an
-Attendance database is opened from a supplied file path.
+Attendance database is opened from a supplied file path (`createAttendanceDatabase`).
 
-The desktop application decides where the database is stored.
-
-On macOS, Simplio stores its database under:
+The application shells (`desktopApp` and `iosApp`) decide where the database is stored per account (see [Account-scoped local storage](architecture/account-local-storage.md) and [iOS attendance](architecture/ios-attendance.md)) and wire Koin via `DesktopAttendanceSession` / `IosAttendanceSession`:
 
 ```text
-~/Library/Application Support/Simplio/simplio.db
-```
-
-The macOS dependency and composition flow is:
-
-```text
-desktopApp
+desktopApp / iosApp (DesktopAttendanceSession / IosAttendanceSession)
     ↓
-AttendanceComponent
+Koin (attendanceModule + platform module)
     ↓
 use cases / repositories / transaction runner
     ↓
@@ -166,3 +154,4 @@ Significant architectural decisions are documented separately as Architecture
 Decision Records:
 
 - [ADR-001: Organize Simplio Around Feature Modules](adr/001-feature-module-architecture.md)
+- [ADR-002: Compose Desktop Persistence at the Application Boundary](adr/002-desktop-persistence-composition.md) (boundary preserved; manual `AttendanceComponent` superseded by Koin and account-scoped sessions)
