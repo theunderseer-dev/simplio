@@ -10,8 +10,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,11 +32,17 @@ import com.theunderseer.simplio.shared.firebase.auth.FirebaseSessionStorageExcep
 import com.theunderseer.simplio.shared.firebase.createFirebaseHttpClient
 import com.theunderseer.simplio.shared.firebase.presentation.FirebaseSignInGate
 import com.theunderseer.simplio.shared.presentation.theme.SimplioTheme
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
@@ -79,40 +87,111 @@ private fun SignedInAttendance(config: FirebaseConfig, databasePath: (String, St
         formModifier = Modifier.safeDrawingPadding(),
     ) { session ->
         key(session.userId) {
-            val scope = rememberCoroutineScope()
-            var signingOut by remember { mutableStateOf(false) }
-            var signOutFailed by remember { mutableStateOf(false) }
-            val client = remember(session.userId, sessions) {
-                FirestoreRestClient(http, config, sessions, userId = session.userId)
-            }
-            IosAttendanceHome(
-                client,
-                databasePath = { databasePath(config.projectId, session.userId) },
-                onSignOut = {
-                    if (!signingOut) {
-                        signingOut = true
-                        scope.launch {
-                            try {
-                                sessions.signOut()
-                            } catch (_: FirebaseSessionStorageException) {
-                                signOutFailed = true
-                            } finally {
-                                signingOut = false
-                            }
-                        }
-                    }
-                },
+            AccountAttendanceHost(
+                userId = session.userId,
+                http = http,
+                config = config,
+                sessions = sessions,
+                databasePath = databasePath,
             )
-            if (signOutFailed) {
-                AlertDialog(
-                    onDismissRequest = { signOutFailed = false },
-                    title = { Text("Couldn't sign out") },
-                    text = { Text("Couldn't clear the saved sign-in in Keychain. Unlock your device and try again.") },
-                    confirmButton = { TextButton(onClick = { signOutFailed = false }) { Text("OK") } },
-                )
-            }
         }
     }
+}
+
+@Suppress("FunctionNaming") // Compose UI functions use PascalCase.
+@Composable
+private fun AccountAttendanceHost(
+    userId: String,
+    http: HttpClient,
+    config: FirebaseConfig,
+    sessions: FirebaseSessionManager,
+    databasePath: (String, String) -> String?,
+) {
+    val scope = rememberCoroutineScope()
+    var signingOut by remember { mutableStateOf(false) }
+    var signOutFailed by remember { mutableStateOf(false) }
+    val client = remember(userId, sessions) {
+        FirestoreRestClient(http, config, sessions, userId = userId)
+    }
+    var attempt by remember(client) { mutableIntStateOf(0) }
+    var activeSession by remember(client) { mutableStateOf<IosAttendanceSession?>(null) }
+    var loadFailed by remember(client) { mutableStateOf(false) }
+
+    LaunchedEffect(client, attempt) {
+        loadFailed = false
+        activeSession = null
+        openAttendanceSession(
+            projectId = config.projectId,
+            userId = userId,
+            client = client,
+            databasePath = databasePath,
+            onOpened = { activeSession = it },
+            onFailed = { loadFailed = true },
+            onClosed = { activeSession = null },
+        )
+    }
+
+    IosAttendanceHome(
+        database = activeSession?.database,
+        sync = activeSession?.sync,
+        dependencies = activeSession?.application?.koin,
+        loadFailed = loadFailed,
+        onRetry = { attempt++ },
+        onSignOut = {
+            if (!signingOut) {
+                signingOut = true
+                scope.launch {
+                    try {
+                        sessions.signOut()
+                    } catch (_: FirebaseSessionStorageException) {
+                        signOutFailed = true
+                    } finally {
+                        signingOut = false
+                    }
+                }
+            }
+        },
+    )
+    if (signOutFailed) {
+        SignOutFailedDialog(onDismiss = { signOutFailed = false })
+    }
+}
+
+private suspend fun openAttendanceSession(
+    projectId: String,
+    userId: String,
+    client: FirestoreRestClient,
+    databasePath: (String, String) -> String?,
+    onOpened: (IosAttendanceSession) -> Unit,
+    onFailed: () -> Unit,
+    onClosed: () -> Unit,
+) {
+    var opened: IosAttendanceSession? = null
+    try {
+        val path = withContext(Dispatchers.IO) { checkNotNull(databasePath(projectId, userId)) }
+        opened = IosAttendanceSession(path, client)
+        opened.initialize()
+        onOpened(opened)
+        awaitCancellation()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        onFailed()
+    } finally {
+        onClosed()
+        opened?.close()
+    }
+}
+
+@Suppress("FunctionNaming") // Compose UI functions use PascalCase.
+@Composable
+private fun SignOutFailedDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Couldn't sign out") },
+        text = { Text("Couldn't clear the saved sign-in in Keychain. Unlock your device and try again.") },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+    )
 }
 
 private fun keychainAvailabilityEvents(): Flow<Unit> = callbackFlow {
