@@ -10,26 +10,28 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
+import kotlin.time.Instant
 
 class FirebaseSessionManager(
     private val authApi: FirebaseAuthApi,
-    private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val clock: Clock = Clock.System,
     private val sessionStore: FirebaseSessionStore? = null,
 ) {
     private val stateMutex = Mutex()
     private val refreshMutex = Mutex()
 
     private val mutableSession = MutableStateFlow<FirebaseSession?>(null)
+    private val mutableSessionExpired = MutableStateFlow(false)
 
     val session: StateFlow<FirebaseSession?> = mutableSession.asStateFlow()
+    val sessionExpired: StateFlow<Boolean> = mutableSessionExpired.asStateFlow()
 
     val canRememberSession: Boolean get() = sessionStore != null
 
     private var persistedRefreshToken: String? = null
-    private var refreshAt: TimeMark? = null
+    private var refreshAt: Instant? = null
     private var revision = 0L
 
     suspend fun signIn(
@@ -39,14 +41,14 @@ class FirebaseSessionManager(
         validate: suspend (FirebaseSession) -> Unit = {},
     ): FirebaseSession {
         val operationRevision = stateMutex.withLock {
-            clearSession()
+            clearSession(expired = false)
             revision
         }
-        val requestStartedAt = timeSource.markNow()
+        val requestStartedAt = clock.now()
         val candidate = authApi.signIn(email, password)
         validate(candidate)
         return stateMutex.withLock {
-            checkActivation(candidate, operationRevision)
+            checkSessionActivation(candidate, revision, operationRevision)
             val store = sessionStore
             if (store != null && rememberSession) {
                 store.write(
@@ -70,11 +72,11 @@ class FirebaseSessionManager(
         val (operationRevision, saved) = stateMutex.withLock {
             if (mutableSession.value != null) return null
             val saved = store.read(allowUserInteraction) ?: return null
-            clearSession()
+            clearSession(expired = false)
             revision to saved
         }
 
-        val requestStartedAt = timeSource.markNow()
+        val requestStartedAt = clock.now()
         val candidate = try {
             authApi.refreshSession(saved.refreshToken)
         } catch (error: FirebaseAuthException) {
@@ -88,7 +90,7 @@ class FirebaseSessionManager(
         }
         validate(candidate)
         return stateMutex.withLock {
-            checkActivation(candidate, operationRevision)
+            checkSessionActivation(candidate, revision, operationRevision)
             persistedRefreshToken = saved.refreshToken
             val writeFailure = persistRefreshTokenIfChanged(candidate, allowUserInteraction)
             if (writeFailure != null && !writeFailure.isTemporarilyUnavailable) throw writeFailure
@@ -101,7 +103,7 @@ class FirebaseSessionManager(
         stateMutex.withLock {
             withContext(NonCancellable) {
                 sessionStore?.clear(allowUserInteraction = true)
-                clearSession()
+                clearSession(expired = false)
             }
         }
     }
@@ -113,74 +115,68 @@ class FirebaseSessionManager(
         }
     }
 
-    private suspend fun forgetFailedRestore(operationRevision: Long, allowUserInteraction: Boolean) {
-        stateMutex.withLock {
-            if (revision == operationRevision) sessionStore?.clear(allowUserInteraction)
-        }
-    }
+    suspend fun getValidSession(): FirebaseSession = obtainValidSession(rejectedIdToken = null)
 
-    private suspend fun checkActivation(candidate: FirebaseSession, operationRevision: Long) {
-        currentCoroutineContext().ensureActive()
-        if (revision != operationRevision) throw CancellationException("Authentication state changed")
-        require(candidate.expiresInSeconds > 0) { "Session lifetime must be positive" }
-    }
+    suspend fun refreshAfterUnauthorized(rejectedIdToken: String): FirebaseSession =
+        obtainValidSession(rejectedIdToken = rejectedIdToken)
 
-    suspend fun getValidSession(): FirebaseSession {
-        return refreshMutex.withLock {
-            val snapshot = stateMutex.withLock {
-                val currentSession = checkNotNull(mutableSession.value) {
-                    "Sign-in is required"
-                }
-
-                if (!checkNotNull(refreshAt).hasPassedNow()) {
-                    return currentSession
-                }
-
-                SessionSnapshot(
-                    session = currentSession,
-                    revision = revision,
-                )
+    private suspend fun obtainValidSession(rejectedIdToken: String?): FirebaseSession = refreshMutex.withLock {
+        val snapshot = stateMutex.withLock {
+            val currentSession = checkNotNull(mutableSession.value) {
+                "Sign-in is required"
             }
+            val stillFresh = clock.now() < checkNotNull(refreshAt) && currentSession.idToken != rejectedIdToken
+            if (stillFresh) {
+                return currentSession
+            }
+            SessionSnapshot(
+                session = currentSession,
+                revision = revision,
+            )
+        }
 
-            val requestStartedAt = timeSource.markNow()
-
-            val refreshedSession = try {
-                authApi.refreshSession(snapshot.session.refreshToken)
-            } catch (error: FirebaseAuthException) {
-                if (error.requiresSignIn) {
-                    stateMutex.withLock {
-                        if (isCurrent(snapshot)) {
-                            val shouldForget = persistedRefreshToken != null
-                            clearSession()
-                            if (shouldForget) {
-                                try {
-                                    sessionStore?.clear(allowUserInteraction = false)
-                                } catch (storageError: FirebaseSessionStorageException) {
-                                    error.addSuppressed(storageError)
-                                }
+        val requestStartedAt = clock.now()
+        val refreshedSession = try {
+            authApi.refreshSession(snapshot.session.refreshToken)
+        } catch (error: FirebaseAuthException) {
+            if (error.requiresSignIn) {
+                stateMutex.withLock {
+                    if (snapshot.matches(revision, mutableSession.value)) {
+                        val shouldForget = persistedRefreshToken != null
+                        clearSession(expired = true)
+                        if (shouldForget) {
+                            try {
+                                sessionStore?.clear(allowUserInteraction = false)
+                            } catch (storageError: FirebaseSessionStorageException) {
+                                error.addSuppressed(storageError)
                             }
                         }
                     }
                 }
+            }
+            throw error
+        }
 
-                throw error
+        stateMutex.withLock {
+            currentCoroutineContext().ensureActive()
+
+            if (!snapshot.matches(revision, mutableSession.value)) {
+                throw CancellationException("Authentication state changed")
             }
 
-            stateMutex.withLock {
-                currentCoroutineContext().ensureActive()
-
-                if (!isCurrent(snapshot)) {
-                    throw CancellationException("Authentication state changed")
-                }
-
-                check(refreshedSession.userId == snapshot.session.userId) {
-                    "Firebase returned a different user during token refresh"
-                }
-
-                persistRefreshTokenIfChanged(refreshedSession, allowUserInteraction = false)
-                installSession(refreshedSession, requestStartedAt)
-                refreshedSession
+            check(refreshedSession.userId == snapshot.session.userId) {
+                "Firebase returned a different user during token refresh"
             }
+
+            persistRefreshTokenIfChanged(refreshedSession, allowUserInteraction = false)
+            installSession(refreshedSession, requestStartedAt)
+            refreshedSession
+        }
+    }
+
+    private suspend fun forgetFailedRestore(operationRevision: Long, allowUserInteraction: Boolean) {
+        stateMutex.withLock {
+            if (revision == operationRevision) sessionStore?.clear(allowUserInteraction)
         }
     }
 
@@ -202,7 +198,7 @@ class FirebaseSessionManager(
         }
     }
 
-    private fun installSession(session: FirebaseSession, requestStartedAt: TimeMark) {
+    private fun installSession(session: FirebaseSession, requestStartedAt: Instant) {
         require(session.expiresInSeconds > 0) {
             "Session lifetime must be positive"
         }
@@ -211,18 +207,26 @@ class FirebaseSessionManager(
         val refreshMargin = minOf(60.seconds, lifetime / 2)
 
         refreshAt = requestStartedAt + (lifetime - refreshMargin)
+        mutableSessionExpired.value = false
         mutableSession.value = session
     }
 
-    private fun clearSession() {
+    private fun clearSession(expired: Boolean) {
         revision += 1
         persistedRefreshToken = null
         refreshAt = null
+        mutableSessionExpired.value = expired
         mutableSession.value = null
     }
 
-    private fun isCurrent(snapshot: SessionSnapshot): Boolean = revision == snapshot.revision &&
-        mutableSession.value === snapshot.session
+    private class SessionSnapshot(val session: FirebaseSession, val revision: Long) {
+        fun matches(currentRevision: Long, currentSession: FirebaseSession?): Boolean =
+            currentRevision == revision && currentSession === session
+    }
+}
 
-    private class SessionSnapshot(val session: FirebaseSession, val revision: Long)
+private suspend fun checkSessionActivation(candidate: FirebaseSession, currentRevision: Long, operationRevision: Long) {
+    currentCoroutineContext().ensureActive()
+    if (currentRevision != operationRevision) throw CancellationException("Authentication state changed")
+    require(candidate.expiresInSeconds > 0) { "Session lifetime must be positive" }
 }
