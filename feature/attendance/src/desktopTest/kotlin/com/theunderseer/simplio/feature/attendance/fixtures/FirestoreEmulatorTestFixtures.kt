@@ -29,6 +29,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.util.Base64
 import java.util.UUID
 
 internal suspend fun withFirestoreEmulator(block: suspend (FirestoreRestClient, UploadTarget) -> Unit) {
@@ -37,10 +38,10 @@ internal suspend fun withFirestoreEmulator(block: suspend (FirestoreRestClient, 
     require(checkNotNull(host).matches(Regex("(127\\.0\\.0\\.1|localhost):[0-9]+")))
     val uid = "emulator-${UUID.randomUUID()}"
     val target = UploadTarget("demo-simplio-upload", uid)
+    val userToken = emulatorUserJwt(target.projectId, uid)
     val sessions = FirebaseSessionManager(object : FirebaseAuthApi {
-        override suspend fun signIn(email: String, password: String) =
-            FirebaseSession(uid, "test-token", "refresh", 3600)
-        override suspend fun refreshSession(refreshToken: String) = FirebaseSession(uid, "test-token", "refresh", 3600)
+        override suspend fun signIn(email: String, password: String) = FirebaseSession(uid, userToken, "refresh", 3600)
+        override suspend fun refreshSession(refreshToken: String) = FirebaseSession(uid, userToken, "refresh", 3600)
     })
     sessions.signIn("test@example.com", "test-password")
     val bridge = HttpClient.newBuilder().proxy(object : ProxySelector() {
@@ -54,7 +55,7 @@ internal suspend fun withFirestoreEmulator(block: suspend (FirestoreRestClient, 
                     request.url.encodedQuery.takeIf { it.isNotEmpty() }?.let { "?$it" }.orEmpty(),
             ),
         )
-            .header("Authorization", "Bearer owner").header("Content-Type", "application/json")
+            .header("Authorization", "Bearer $userToken").header("Content-Type", "application/json")
         val message = if (request.method.value == "POST") {
             builder.POST(HttpRequest.BodyPublishers.ofString((request.body as TextContent).text)).build()
         } else {
@@ -86,3 +87,12 @@ internal fun testFirestoreSyncCoordinator(
     uploader = AttendanceUploadCoordinator(RoomUploadStore(database), FirestoreAttendanceUploadRemote(client), target),
     conflicts = RoomConflictStore(database, target),
 )
+
+private fun emulatorUserJwt(projectId: String, uid: String): String {
+    val encoder = Base64.getUrlEncoder().withoutPadding()
+    val header = encoder.encodeToString("""{"alg":"none","typ":"JWT"}""".encodeToByteArray())
+    val claims = """{"iss":"https://securetoken.google.com/$projectId","aud":"$projectId",""" +
+        """"sub":"$uid","user_id":"$uid","email_verified":true}"""
+    val payload = encoder.encodeToString(claims.encodeToByteArray())
+    return "$header.$payload."
+}

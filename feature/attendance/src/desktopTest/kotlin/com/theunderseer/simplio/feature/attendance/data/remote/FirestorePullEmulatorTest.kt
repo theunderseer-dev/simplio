@@ -163,7 +163,7 @@ class FirestorePullEmulatorTest {
                                             put(
                                                 "fields",
                                                 buildJsonObject {
-                                                    put("protocolVersion", buildJsonObject { put("integerValue", "1") })
+                                                    put("protocolVersion", FirestoreUploadProtocol.integer(1))
                                                     put(
                                                         "batchId",
                                                         buildJsonObject {
@@ -174,6 +174,48 @@ class FirestorePullEmulatorTest {
                                             )
                                         },
                                     )
+                                },
+                                buildJsonObject {
+                                    put(
+                                        "update",
+                                        buildJsonObject {
+                                            put(
+                                                "name",
+                                                client.documentName(
+                                                    FirestoreUploadProtocol.RECEIPT_COLLECTION,
+                                                    "pagination-fixture",
+                                                ),
+                                            )
+                                            put(
+                                                "fields",
+                                                buildJsonObject {
+                                                    put("protocolVersion", FirestoreUploadProtocol.integer(1))
+                                                    put("batchId", FirestoreUploadProtocol.string("pagination-fixture"))
+                                                    put(
+                                                        "mutationIds",
+                                                        buildJsonObject {
+                                                            put(
+                                                                "arrayValue",
+                                                                buildJsonObject {
+                                                                    put(
+                                                                        "values",
+                                                                        JsonArray(
+                                                                            listOf(
+                                                                                FirestoreUploadProtocol.string(
+                                                                                    "mutation-1",
+                                                                                ),
+                                                                            ),
+                                                                        ),
+                                                                    )
+                                                                },
+                                                            )
+                                                        },
+                                                    )
+                                                },
+                                            )
+                                        },
+                                    )
+                                    put("currentDocument", buildJsonObject { put("exists", false) })
                                 },
                             ),
                         ),
