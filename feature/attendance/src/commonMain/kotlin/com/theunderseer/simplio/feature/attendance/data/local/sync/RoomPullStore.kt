@@ -16,6 +16,7 @@ import com.theunderseer.simplio.feature.attendance.data.sync.UploadTarget
 import com.theunderseer.simplio.feature.attendance.domain.model.DefaultStudentGroups
 import com.theunderseer.simplio.feature.attendance.domain.model.PackagePlan
 import com.theunderseer.simplio.feature.attendance.domain.schedule.DefaultClassSchedule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
@@ -64,8 +65,11 @@ class RoomPullStore(private val database: AttendanceDatabase, private val target
             return@run false
         }
         if (!canReplace()) fail(UploadProblem.CONFLICT)
+        val records = dao.records()
         val rows = try {
-            mapCloudSnapshot(snapshot, dao.records())
+            mapCloudSnapshot(snapshot, records)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: IllegalArgumentException) {
             fail(UploadProblem.INVALID_DATA)
         } catch (error: IllegalStateException) {

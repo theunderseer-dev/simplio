@@ -19,9 +19,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.IOException
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.random.Random
 
 /** A single owner serializes receipt recovery, pulls and uploads for an account database. */
+@OptIn(ExperimentalAtomicApi::class)
 class AttendanceSyncCoordinator(
     private val store: RoomPullStore,
     private val remote: AttendancePullRemote,
@@ -37,11 +41,11 @@ class AttendanceSyncCoordinator(
     private var failures = 0
     private val mutableReview = MutableStateFlow<ConflictReviewState>(ConflictReviewState.Closed)
     val review = mutableReview.asStateFlow()
-    private var reviewGeneration = 0
+    private val reviewGeneration = AtomicInt(0)
 
     fun dismissReview() {
         if ((mutableReview.value as? ConflictReviewState.Ready)?.isApplying == true) return
-        reviewGeneration++
+        reviewGeneration.incrementAndFetch()
         mutableReview.value = ConflictReviewState.Closed
     }
 
@@ -76,17 +80,19 @@ class AttendanceSyncCoordinator(
     }
 
     private suspend fun loadReview(message: String? = null) {
-        val generation = reviewGeneration
+        val generation = reviewGeneration.load()
         mutableReview.value = ConflictReviewState.Loading
         try {
             val head = remote.readHead()
             val result = checkNotNull(conflicts).create(remote.readSnapshot(head))
-            if (generation == reviewGeneration) mutableReview.value = ConflictReviewState.Ready(result, message)
+            if (generation == reviewGeneration.load()) mutableReview.value = ConflictReviewState.Ready(result, message)
         } catch (error: CancellationException) {
-            if (generation == reviewGeneration) mutableReview.value = ConflictReviewState.Closed
+            if (generation == reviewGeneration.load()) mutableReview.value = ConflictReviewState.Closed
             throw error
         } catch (error: Exception) {
-            if (generation == reviewGeneration) mutableReview.value = ConflictReviewState.Error(reviewError(error))
+            if (generation == reviewGeneration.load()) {
+                mutableReview.value = ConflictReviewState.Error(reviewError(error))
+            }
         }
     }
 
