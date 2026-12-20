@@ -21,4 +21,18 @@ interface SyncConflictDao {
 
     @Query("UPDATE sync_conflict_reviews SET status = 'APPLIED', choicesJson = :choices WHERE reviewId = :id")
     suspend fun applied(id: String, choices: String)
+
+    @Query(
+        """
+        DELETE FROM sync_conflict_reviews
+        WHERE status != 'OPEN'
+          AND rowid NOT IN (
+              SELECT rowid FROM sync_conflict_reviews
+              WHERE status != 'OPEN'
+              ORDER BY rowid DESC
+              LIMIT :keep
+          )
+        """,
+    )
+    suspend fun pruneClosed(keep: Int)
 }

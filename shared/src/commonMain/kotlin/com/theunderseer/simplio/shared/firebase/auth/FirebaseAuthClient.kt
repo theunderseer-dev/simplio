@@ -7,12 +7,18 @@ import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.http.parameters
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.coroutines.cancellation.CancellationException
 
 class FirebaseAuthClient(private val httpClient: HttpClient, private val config: FirebaseConfig) : FirebaseAuthApi {
@@ -126,10 +132,7 @@ private class RefreshSessionResponse(
 
 private suspend fun HttpResponse.toFirebaseAuthException(): FirebaseAuthException {
     val errorCode = try {
-        body<FirebaseErrorResponse>()
-            .error
-            .message
-            .substringBefore(" : ")
+        parseFirebaseErrorCode(bodyAsText())
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
@@ -139,17 +142,25 @@ private suspend fun HttpResponse.toFirebaseAuthException(): FirebaseAuthExceptio
     return FirebaseAuthException(
         statusCode = status.value,
         errorCode = errorCode,
-        requiresSignIn = errorCode in setOf(
-            "TOKEN_EXPIRED",
-            "USER_DISABLED",
-            "USER_NOT_FOUND",
-            "INVALID_REFRESH_TOKEN",
-        ),
+        requiresSignIn = errorCode?.uppercase() in PERMANENT_AUTH_ERROR_CODES,
     )
 }
 
-@Serializable
-private class FirebaseErrorResponse(val error: FirebaseError)
+private fun parseFirebaseErrorCode(payload: String): String? {
+    val errorElement = Json.parseToJsonElement(payload).jsonObject["error"] ?: return null
+    val rawMessage = when (errorElement) {
+        is JsonObject -> errorElement["message"]?.jsonPrimitive?.content
+        is JsonPrimitive -> if (errorElement.isString) errorElement.content else null
+        else -> null
+    }
+    return rawMessage?.substringBefore(" : ")?.trim()?.takeIf { it.isNotEmpty() }
+}
 
-@Serializable
-private class FirebaseError(val message: String)
+private val PERMANENT_AUTH_ERROR_CODES = setOf(
+    "TOKEN_EXPIRED",
+    "USER_DISABLED",
+    "USER_NOT_FOUND",
+    "INVALID_REFRESH_TOKEN",
+    "INVALID_GRANT",
+    "INVALID_ID_TOKEN",
+)

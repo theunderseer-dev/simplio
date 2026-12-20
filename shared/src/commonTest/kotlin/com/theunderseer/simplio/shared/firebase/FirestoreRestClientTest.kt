@@ -153,6 +153,76 @@ class FirestoreRestClientTest {
         }
     }
 
+    @Test
+    fun `unauthorized 401 response forces token refresh and retries request once`() = runTest {
+        val seenAuthorization = mutableListOf<String>()
+        var refreshCalls = 0
+        val sessions = FirebaseSessionManager(object : FirebaseAuthApi {
+            override suspend fun signIn(email: String, password: String) =
+                FirebaseSession("owner", "stale-id-token", "refresh", 3600)
+
+            override suspend fun refreshSession(refreshToken: String): FirebaseSession {
+                refreshCalls++
+                return FirebaseSession("owner", "fresh-id-token", "rotated-refresh", 3600)
+            }
+        })
+        sessions.signIn("test@example.com", "test-password")
+        val http = createFirebaseHttpClient(
+            MockEngine { request ->
+                val header = request.headers["Authorization"].orEmpty()
+                seenAuthorization += header
+                if (header == "Bearer stale-id-token") {
+                    respond(
+                        """{"error":{"status":"UNAUTHENTICATED"}}""",
+                        HttpStatusCode.Unauthorized,
+                        jsonHeaders(),
+                    )
+                } else {
+                    respond("""{"writeResults":[{"updateTime":"$version"}]}""", headers = jsonHeaders())
+                }
+            },
+        )
+        try {
+            val client = FirestoreRestClient(http, FirebaseConfig("test-key", "test-project"), sessions, "owner")
+            assertEquals(listOf(version), client.commit(body))
+            assertEquals(1, refreshCalls)
+            assertEquals(listOf("Bearer stale-id-token", "Bearer fresh-id-token"), seenAuthorization)
+        } finally {
+            http.close()
+        }
+    }
+
+    @Test
+    fun `persistent 401 after refresh fails after single retry without looping`() = runTest {
+        var httpCalls = 0
+        var refreshCalls = 0
+        val sessions = FirebaseSessionManager(object : FirebaseAuthApi {
+            override suspend fun signIn(email: String, password: String) =
+                FirebaseSession("owner", "stale-id-token", "refresh", 3600)
+
+            override suspend fun refreshSession(refreshToken: String): FirebaseSession {
+                refreshCalls++
+                return FirebaseSession("owner", "still-rejected-token", "rotated-refresh", 3600)
+            }
+        })
+        sessions.signIn("test@example.com", "test-password")
+        val http = createFirebaseHttpClient(
+            MockEngine {
+                httpCalls++
+                respond("{}", HttpStatusCode.Unauthorized, jsonHeaders())
+            },
+        )
+        try {
+            val client = FirestoreRestClient(http, FirebaseConfig("test-key", "test-project"), sessions, "owner")
+            val failure = assertFailsWith<FirestoreFailure> { client.commit(body) }
+            assertEquals(FirestoreFailureKind.AUTHENTICATION, failure.kind)
+            assertEquals(1, refreshCalls)
+            assertEquals(2, httpCalls)
+        } finally {
+            http.close()
+        }
+    }
+
     private fun jsonHeaders() = headersOf("Content-Type", ContentType.Application.Json.toString())
 
     private suspend fun withClient(
