@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
@@ -31,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -67,6 +69,7 @@ fun FirebaseSignInGate(
     content: @Composable (FirebaseSession) -> Unit,
 ) {
     val session by sessionManager.session.collectAsState()
+    val sessionExpired by sessionManager.sessionExpired.collectAsState()
     var verifiedUserId by remember { mutableStateOf<String?>(null) }
     var form by remember { mutableStateOf(AuthForm.SignIn) }
     var verificationSession by remember { mutableStateOf<FirebaseSession?>(null) }
@@ -141,6 +144,25 @@ fun FirebaseSignInGate(
         }
     }
 
+    fun showForm(next: AuthForm) {
+        form = next
+        password = ""
+        info = null
+        errorMessage = null
+        if (next != AuthForm.Verify) verificationSession = null
+    }
+
+    LaunchedEffect(session, sessionExpired) {
+        if (session == null && (verifiedUserId != null || sessionExpired)) {
+            verifiedUserId = null
+            emailInput.replaceText("")
+            showForm(AuthForm.SignIn)
+            if (sessionExpired) {
+                errorMessage = SESSION_EXPIRED_MESSAGE
+            }
+        }
+    }
+
     if (restoring) {
         Surface(modifier = Modifier.fillMaxSize()) {
             Box(contentAlignment = Alignment.Center) { Text("Restoring sign-in…") }
@@ -152,14 +174,6 @@ fun FirebaseSignInGate(
     if (currentSession != null && currentSession.userId == verifiedUserId) {
         content(currentSession)
         return
-    }
-
-    fun showForm(next: AuthForm) {
-        form = next
-        password = ""
-        info = null
-        errorMessage = null
-        if (next != AuthForm.Verify) verificationSession = null
     }
 
     val verificationCandidate = verificationSession.takeIf { form == AuthForm.Verify && !busy && windowFocused }
@@ -214,6 +228,7 @@ fun FirebaseSignInGate(
                             accessChecker.checkAccess(candidate)
                             checkingCloud = false
                         }
+                        emailInput.replaceText("")
                         password = ""
                         rememberMe = false
                         restoreFailed = false
@@ -288,7 +303,10 @@ fun FirebaseSignInGate(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !busy,
                         label = { Text("Email") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = if (form == AuthForm.Reset) ImeAction.Done else ImeAction.Next,
+                        ),
                     )
                 }
 
@@ -307,7 +325,13 @@ fun FirebaseSignInGate(
                         },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { if (canSubmit) submit() },
+                        ),
                     )
                 }
 
@@ -384,6 +408,8 @@ private enum class AuthForm(val title: String, val action: String) {
 private class VerificationRequired(val session: FirebaseSession) : IllegalStateException()
 
 private class SavedSignInAttempt(val allowUserInteraction: Boolean)
+
+private const val SESSION_EXPIRED_MESSAGE = "Your session expired. Please sign in again."
 
 private fun FirebaseSessionStorageException.details(): String {
     val action = operation?.name?.lowercase() ?: return ""
