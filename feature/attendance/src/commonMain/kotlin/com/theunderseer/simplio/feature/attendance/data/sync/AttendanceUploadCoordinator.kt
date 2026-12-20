@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.io.IOException
+import kotlinx.serialization.SerializationException
 import kotlin.random.Random
 
 class AttendanceUploadCoordinator(
@@ -63,7 +65,10 @@ class AttendanceUploadCoordinator(
 
     private suspend fun uploadNextLocked(): AttendanceUploadStatus {
         val batch = store.prepare(target) ?: return AttendanceUploadStatus.Idle
-        batch.blockedReason?.let { return AttendanceUploadStatus.Paused(UploadProblem.valueOf(it)) }
+        batch.blockedReason?.let { reason ->
+            val problem = UploadProblem.entries.firstOrNull { it.name == reason } ?: UploadProblem.INVALID_DATA
+            return AttendanceUploadStatus.Paused(problem)
+        }
         val snapshot = store.snapshot(batch)
         mutableStatus.value = AttendanceUploadStatus.Uploading
         store.recordAttempt(batch.batchId)
@@ -72,7 +77,7 @@ class AttendanceUploadCoordinator(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            val kind = (error as? FirestoreFailure)?.kind ?: FirestoreFailureKind.RETRYABLE
+            val kind = classifyUploadFailure(error)
             val attempts = batch.attempts + 1
             if (kind == FirestoreFailureKind.RETRYABLE ||
                 (kind in setOf(FirestoreFailureKind.INTERNAL, FirestoreFailureKind.INVALID_RESPONSE) && attempts < 2)
@@ -99,4 +104,11 @@ class AttendanceUploadCoordinator(
         }
         return AttendanceUploadStatus.Uploading
     }
+}
+
+private fun classifyUploadFailure(error: Exception): FirestoreFailureKind = when (error) {
+    is FirestoreFailure -> error.kind
+    is IOException -> FirestoreFailureKind.RETRYABLE
+    is IllegalArgumentException, is IllegalStateException, is SerializationException -> FirestoreFailureKind.REJECTED
+    else -> FirestoreFailureKind.INTERNAL
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -171,6 +172,60 @@ class AttendanceUploadCoordinatorTest {
             assertEquals(true, snapshot.documents.single().fields.toString().contains("new note"))
             store.observeWork().first { !it }
             job.cancelAndJoin()
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun `non-network programming failure pauses immediately instead of retrying forever`() = runTest {
+        val database = testSyncDatabase()
+        try {
+            database.registerSyncStudent()
+            var calls = 0
+            val coordinator = AttendanceUploadCoordinator(RoomUploadStore(database), { _, _ ->
+                calls++
+                throw IllegalArgumentException("Invalid local commit payload")
+            }, testUploadTarget)
+            val result = coordinator.uploadNext()
+            assertEquals(AttendanceUploadStatus.Paused(UploadProblem.INVALID_DATA), result)
+            assertEquals(1, calls)
+            assertEquals(UploadProblem.INVALID_DATA.name, database.syncUploadDao().getBatch()?.blockedReason)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun `transient io failure schedules retry`() = runTest {
+        val database = testSyncDatabase()
+        try {
+            database.registerSyncStudent()
+            val coordinator = AttendanceUploadCoordinator(RoomUploadStore(database), { _, _ ->
+                throw IOException("Network reset")
+            }, testUploadTarget)
+            assertEquals(AttendanceUploadStatus.WaitingToRetry(1), coordinator.uploadNext())
+            assertEquals(null, database.syncUploadDao().getBatch()?.blockedReason)
+        } finally {
+            database.close()
+        }
+    }
+
+    @Test
+    fun `unknown persisted blockedReason pauses as INVALID_DATA instead of throwing`() = runTest {
+        val database = testSyncDatabase()
+        try {
+            database.registerSyncStudent()
+            val store = RoomUploadStore(database)
+            val batch = assertNotNull(store.prepare(testUploadTarget))
+            database.syncUploadDao().block(batch.batchId, "FUTURE_PROBLEM_FROM_NEWER_CLIENT")
+            var calls = 0
+            val coordinator = AttendanceUploadCoordinator(store, { _, _ ->
+                calls++
+                error("Should not send blocked batch")
+            }, testUploadTarget)
+            assertEquals(AttendanceUploadStatus.Paused(UploadProblem.INVALID_DATA), coordinator.uploadNext())
+            assertEquals(0, calls)
         } finally {
             database.close()
         }

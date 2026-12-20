@@ -60,6 +60,7 @@ class RoomConflictStore(
         )
         reviews.supersedeOpen()
         reviews.insert(row)
+        reviews.pruneClosed(MAX_RETAINED_CLOSED_REVIEWS)
         val plan = ConflictPlan(local, snapshot)
         SyncConflictReview(row.reviewId, plan.items(), plan.pendingGroups.size)
     }
@@ -190,6 +191,7 @@ class RoomConflictStore(
             put("groupRenames", Json.encodeToJsonElement(catalogRenames.toList().sortedBy { it.first }.toMap()))
         }
         reviews.applied(id, resolution.toString())
+        reviews.pruneClosed(MAX_RETAINED_CLOSED_REVIEWS)
     }
 
     private suspend fun capture(): ConflictLocalSnapshot {
@@ -255,5 +257,9 @@ class RoomConflictStore(
         database.syncUploadDao().getState()?.lastPullReadTime?.let {
             if (Instant.parse(it) > Instant.parse(head.readTime)) throw StaleConflictReview()
         }
+    }
+
+    private companion object {
+        const val MAX_RETAINED_CLOSED_REVIEWS = 5
     }
 }
