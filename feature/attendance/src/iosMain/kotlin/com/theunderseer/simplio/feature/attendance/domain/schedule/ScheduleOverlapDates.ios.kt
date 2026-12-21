@@ -38,7 +38,7 @@ internal actual fun scheduleOverlapProbeDates(first: ClassSchedule, second: Clas
         ).min()
         val modernAnchor = LocalDate(2026, 1, 1).atStartOfDayIn(TimeZone.UTC)
         yieldAll(
-            scheduleProbeWindows(firstZone, lower, upper) { cursor ->
+            scheduleProbeWindows(firstZone, secondZone, lower, upper) { cursor ->
                 val after = NSDate.dateWithTimeIntervalSince1970(cursor.epochSeconds.toDouble())
                 val nextDst = zones.mapNotNull { zone ->
                     zone.nextDaylightSavingTimeTransitionAfterDate(after)?.timeIntervalSince1970?.toLong()

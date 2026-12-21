@@ -15,8 +15,8 @@ class RoomClassScheduleRepository(private val database: AttendanceDatabase) : Cl
     private val transactions = RoomTransactionRunner(database)
 
     override suspend fun getAll(): List<ClassSchedule> = transactions.run {
-        val slots = dao.slots()
-        dao.schedules().map { it.toDomain(slots) }
+        val slotsBySchedule = dao.slots().groupBy { it.scheduleId }
+        dao.schedules().map { it.toDomain(slotsBySchedule[it.id].orEmpty()) }
     }
 
     override suspend fun getForGroup(groupId: Int): List<ClassSchedule> =
@@ -34,7 +34,7 @@ class RoomClassScheduleRepository(private val database: AttendanceDatabase) : Cl
         require(schedule.archivedAt == null || dao.groupSchedules().none { it.scheduleId == schedule.id })
         val archived = dao.schedules().firstOrNull { it.id == schedule.id }?.archivedAtEpochMillis
         require(archived == null || schedule.archivedAt?.toEpochMilliseconds() == archived)
-        dao.save(schedule.toEntity())
+        dao.saveAll(listOf(schedule.toEntity()))
         dao.deleteSlots(schedule.id)
         dao.insertSlots(schedule.slotEntities())
         journal.upsertSchedule(schedule.id)
@@ -47,7 +47,7 @@ class RoomClassScheduleRepository(private val database: AttendanceDatabase) : Cl
             require(dao.schedules().filter { it.archivedAtEpochMillis == null }.map { it.id }.containsAll(scheduleIds))
             scheduleIds.forEach { journal.ensureSchedule(it) }
             dao.detachGroup(groupId)
-            scheduleIds.sorted().forEach { dao.attach(StudentGroupScheduleEntity(groupId, it)) }
+            dao.attachAll(scheduleIds.sorted().map { StudentGroupScheduleEntity(groupId, it) })
             journal.upsertGroup(groupId)
         }
     }

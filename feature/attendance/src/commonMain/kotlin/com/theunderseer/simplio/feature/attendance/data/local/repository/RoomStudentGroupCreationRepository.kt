@@ -41,7 +41,7 @@ class RoomStudentGroupCreationRepository(private val database: AttendanceDatabas
                 findScheduleOverlap(request.newSchedule, RoomClassScheduleRepository(database).getAll())?.let {
                     return@write CreateStudentGroupResult.ScheduleOverlap(it.second.name)
                 }
-                dao.save(request.newSchedule.toEntity())
+                dao.saveAll(listOf(request.newSchedule.toEntity()))
                 dao.insertSlots(request.newSchedule.slotEntities())
                 journal.ensureSchedule(scheduleId)
             } else if (!existing ||
@@ -52,7 +52,7 @@ class RoomStudentGroupCreationRepository(private val database: AttendanceDatabas
                 return@write CreateStudentGroupResult.InvalidSchedule
             }
             val id = database.studentGroupDao().insert(StudentGroupEntity(name = name)).toInt()
-            dao.attach(StudentGroupScheduleEntity(id, scheduleId))
+            dao.attachAll(listOf(StudentGroupScheduleEntity(id, scheduleId)))
             journal.ensureGroup(id)
             CreateStudentGroupResult.Success(StudentGroup(id, name))
         }
