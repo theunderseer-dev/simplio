@@ -502,7 +502,10 @@ class RoomConflictStoreTest {
     fun `oversized device selection keeps the archive and queue so the cloud version can still be selected`() =
         runTest {
             withConflictDevices {
-                localNote("x".repeat(900_000))
+                RoomSyncJournal.write(device) { journal ->
+                    device.studentDao().updateNote(localStudentId, "x".repeat(900_000))
+                    journal.upsertStudent(localStudentId)
+                }
                 remoteNote("Cloud note")
                 val review = store.create(cloud.snapshot())
                 val pending = RoomSyncOutbox(device).getPending()

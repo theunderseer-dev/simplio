@@ -19,6 +19,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -86,6 +87,7 @@ internal fun StudentGroupCreationDialog(
     state: CreateStudentGroupUiState,
     onCreate: (CreateStudentGroupRequest) -> Unit,
     onDismiss: () -> Unit,
+    now: Instant? = null,
 ) {
     val nameInput = rememberValidatedInput("", InputPolicy.SingleLine(MAX_GROUP_NAME_LENGTH))
     val name = nameInput.text
@@ -104,7 +106,16 @@ internal fun StudentGroupCreationDialog(
     val parsedEnd = parseScheduleTime(endTime)
     val invalidZone = runCatching { TimeZone.of(zone) }.isFailure
     val invalidOrder = parsedStart != null && parsedEnd != null && parsedEnd <= parsedStart
-    var startDate by remember { mutableStateOf(today) }
+    val initialStartDate = remember(today, now) {
+        now?.toLocalDateTime(TimeZone.currentSystemDefault())?.date ?: today
+    }
+    var startDate by remember { mutableStateOf(initialStartDate) }
+    var startDateCustomized by remember { mutableStateOf(false) }
+    LaunchedEffect(zone, now, startDateCustomized) {
+        if (now != null && !startDateCustomized) {
+            runCatching { TimeZone.of(zone) }.getOrNull()?.let { startDate = now.toLocalDateTime(it).date }
+        }
+    }
     var endDate by remember { mutableStateOf<LocalDate?>(null) }
     var chooseDate by remember { mutableStateOf<String?>(null) }
     var chooseTime by remember { mutableStateOf<String?>(null) }
@@ -162,7 +173,12 @@ internal fun StudentGroupCreationDialog(
             onConfirm = {
                 picker.selectedDateMillis?.let {
                     val date = Instant.fromEpochMilliseconds(it).toLocalDateTime(TimeZone.UTC).date
-                    if (field == "start") startDate = date else endDate = date
+                    if (field == "start") {
+                        startDate = date
+                        startDateCustomized = true
+                    } else {
+                        endDate = date
+                    }
                 }
                 chooseDate = null
             },
