@@ -1,6 +1,8 @@
 package com.theunderseer.simplio.shared.firebase.presentation
 
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -18,6 +20,7 @@ import com.theunderseer.simplio.shared.firebase.FirebaseConfig
 import com.theunderseer.simplio.shared.firebase.FirestoreAccessChecker
 import com.theunderseer.simplio.shared.firebase.auth.FirebaseAuthApi
 import com.theunderseer.simplio.shared.firebase.auth.FirebaseAuthClient
+import com.theunderseer.simplio.shared.firebase.auth.FirebaseAuthException
 import com.theunderseer.simplio.shared.firebase.auth.FirebaseSession
 import com.theunderseer.simplio.shared.firebase.auth.FirebaseSessionManager
 import com.theunderseer.simplio.shared.firebase.auth.FirebaseSessionStorageException
@@ -31,6 +34,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -230,6 +234,104 @@ class FirebaseSignInValidationUiTest {
             runOnIdle { assertTrue(availability.tryEmit(Unit)) }
             onNodeWithText("Signed-in content").assertIsDisplayed()
             assertEquals(1, reads)
+        } finally {
+            http.close()
+        }
+    }
+
+    @Test
+    fun `signing out clears email input while failed sign-in preserves typed email`() = runComposeUiTest {
+        var failSignIn = true
+        val sessions = FirebaseSessionManager(object : FirebaseAuthApi {
+            override suspend fun signIn(email: String, password: String): FirebaseSession {
+                if (failSignIn) {
+                    throw FirebaseAuthException(
+                        statusCode = 400,
+                        errorCode = "INVALID_LOGIN_CREDENTIALS",
+                        requiresSignIn = false,
+                    )
+                }
+                return FirebaseSession("test-user", "id-token", "refresh-token", 3600)
+            }
+
+            override suspend fun refreshSession(refreshToken: String): FirebaseSession = error("Not expected")
+        })
+        val config = FirebaseConfig("test-key", "test-project")
+        val http = authHttpClient()
+        try {
+            val access = FirestoreAccessChecker(http, config, sessions)
+            val accounts = FirebaseAuthClient(http, config)
+            setContent {
+                val scope = rememberCoroutineScope()
+                FirebaseSignInGate(sessions, access, accounts) {
+                    Button(onClick = { scope.launch { sessions.signOut() } }) { Text("Sign out") }
+                }
+            }
+
+            onNodeWithText("Email").performTextInput(InputTestData.email)
+            onNodeWithText("Password").performTextInput(InputTestData.passwordWithSpaces)
+            onNode(hasText("Sign in") and hasClickAction()).performClick()
+            onNodeWithText("Unable to sign in.", substring = true).assertIsDisplayed()
+            onNodeWithText(InputTestData.email).assertIsDisplayed()
+
+            failSignIn = false
+            onNode(hasText("Sign in") and hasClickAction()).performClick()
+            waitUntil(timeoutMillis = 5000) {
+                runCatching { onNodeWithText("Sign out").assertIsDisplayed() }.isSuccess
+            }
+
+            onNodeWithText("Sign out").performClick()
+            waitUntil(timeoutMillis = 5000) {
+                runCatching { onNode(hasText("Sign in") and hasClickAction()).assertIsDisplayed() }.isSuccess
+            }
+            onNodeWithText(InputTestData.email).assertDoesNotExist()
+            onNode(hasText("Sign in") and hasClickAction()).assertIsNotEnabled()
+        } finally {
+            http.close()
+        }
+    }
+
+    @Test
+    fun `background session expiration clears email and explains why sign-in is required`() = runComposeUiTest {
+        val sessions = FirebaseSessionManager(object : FirebaseAuthApi {
+            override suspend fun signIn(email: String, password: String) =
+                FirebaseSession("test-user", "id-token", "refresh-token", 3600)
+
+            override suspend fun refreshSession(refreshToken: String): FirebaseSession =
+                throw FirebaseAuthException(statusCode = 400, errorCode = "INVALID_GRANT", requiresSignIn = true)
+        })
+        val config = FirebaseConfig("test-key", "test-project")
+        val http = authHttpClient()
+        try {
+            val access = FirestoreAccessChecker(http, config, sessions)
+            val accounts = FirebaseAuthClient(http, config)
+            setContent {
+                val scope = rememberCoroutineScope()
+                FirebaseSignInGate(sessions, access, accounts) {
+                    Button(
+                        onClick = {
+                            scope.launch { runCatching { sessions.refreshAfterUnauthorized("id-token") } }
+                        },
+                    ) {
+                        Text("Trigger refresh")
+                    }
+                }
+            }
+
+            onNodeWithText("Email").performTextInput(InputTestData.email)
+            onNodeWithText("Password").performTextInput(InputTestData.passwordWithSpaces)
+            onNode(hasText("Sign in") and hasClickAction()).performClick()
+            waitUntil(timeoutMillis = 5000) {
+                runCatching { onNodeWithText("Trigger refresh").assertIsDisplayed() }.isSuccess
+            }
+
+            onNodeWithText("Trigger refresh").performClick()
+            waitUntil(timeoutMillis = 5000) {
+                runCatching {
+                    onNodeWithText("Your session expired. Please sign in again.").assertIsDisplayed()
+                }.isSuccess
+            }
+            onNodeWithText(InputTestData.email).assertDoesNotExist()
         } finally {
             http.close()
         }

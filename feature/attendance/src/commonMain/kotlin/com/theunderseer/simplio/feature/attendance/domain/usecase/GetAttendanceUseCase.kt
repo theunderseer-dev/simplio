@@ -10,27 +10,24 @@ class GetAttendanceUseCase(
     private val studentPackageRepository: StudentPackageRepository,
 ) {
     suspend operator fun invoke(): Attendance {
-        val entries =
-            studentRepository
-                .getAll()
-                .map { student ->
-                    // Registration persists the student and initial package atomically,
-                    // so a registered student without a package indicates inconsistent data.
-                    val studentPackage =
-                        checkNotNull(
-                            studentPackageRepository
-                                .getLatestPackageForStudent(student.id),
-                        ) {
-                            "Registered student ${student.id} has no package"
-                        }
+        val students = studentRepository.getAll()
+        if (students.isEmpty()) return Attendance(emptyList())
+        val studentIds = students.map { it.id }
+        val latestPackages = studentPackageRepository.getLatestPackagesForStudents(studentIds)
+        val attendanceDates = studentPackageRepository.getAttendanceDatesForStudents(studentIds)
+        val entries = students.map { student ->
+            // Registration persists the student and initial package atomically,
+            // so a registered student without a package indicates inconsistent data.
+            val studentPackage = checkNotNull(latestPackages[student.id]) {
+                "Registered student ${student.id} has no package"
+            }
 
-                    RegisteredStudent(
-                        student = student,
-                        studentPackage = studentPackage,
-                        previousAttendanceDates = studentPackageRepository.getAttendanceDatesForStudent(student.id) -
-                            studentPackage.attendanceDates,
-                    )
-                }
+            RegisteredStudent(
+                student = student,
+                studentPackage = studentPackage,
+                previousAttendanceDates = attendanceDates[student.id].orEmpty() - studentPackage.attendanceDates,
+            )
+        }
 
         return Attendance(
             entries = entries,

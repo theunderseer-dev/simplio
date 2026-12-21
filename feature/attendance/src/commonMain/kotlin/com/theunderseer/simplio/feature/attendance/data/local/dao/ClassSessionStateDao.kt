@@ -19,6 +19,9 @@ interface ClassSessionStateDao {
     @Upsert
     suspend fun save(row: ClassSessionStateEntity)
 
+    @Upsert
+    suspend fun saveAll(rows: List<ClassSessionStateEntity>)
+
     @Query("DELETE FROM class_session_states")
     suspend fun clear()
 }

@@ -47,7 +47,7 @@ import com.theunderseer.simplio.feature.attendance.data.local.entity.SyncUploadS
         SyncUploadBatchEntity::class,
         SyncConflictReviewEntity::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = true,
 )
 @ConstructedBy(AttendanceDatabaseConstructor::class)

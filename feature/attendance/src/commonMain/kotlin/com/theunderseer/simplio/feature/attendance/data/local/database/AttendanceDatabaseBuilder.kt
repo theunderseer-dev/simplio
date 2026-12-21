@@ -21,4 +21,5 @@ internal fun RoomDatabase.Builder<AttendanceDatabase>.configureAttendanceDatabas
         AttendanceMigration14To15,
         AttendanceMigration15To16,
         AttendanceMigration16To17,
+        AttendanceMigration17To18,
     )

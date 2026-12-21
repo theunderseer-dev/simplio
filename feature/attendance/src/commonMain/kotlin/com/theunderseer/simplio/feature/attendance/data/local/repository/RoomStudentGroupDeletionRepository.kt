@@ -32,9 +32,12 @@ class RoomStudentGroupDeletionRepository(private val database: AttendanceDatabas
         dao.detachGroup(groupId)
         database.studentGroupDao().delete(groupId)
         val now = clock.now().toEpochMilliseconds()
-        dao.schedules().filter { it.id in retiredIds && it.archivedAtEpochMillis == null }.forEach { row ->
-            dao.save(row.copy(archivedAtEpochMillis = now))
-            journal.upsertSchedule(row.id)
+        val archived = dao.schedules()
+            .filter { it.id in retiredIds && it.archivedAtEpochMillis == null }
+            .map { it.copy(archivedAtEpochMillis = now) }
+        if (archived.isNotEmpty()) {
+            dao.saveAll(archived)
+            archived.forEach { journal.upsertSchedule(it.id) }
         }
         DeleteStudentGroupResult.DELETED
     }

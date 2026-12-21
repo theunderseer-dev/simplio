@@ -39,6 +39,7 @@ internal actual fun scheduleOverlapProbeDates(first: ClassSchedule, second: Clas
         yieldAll(
             scheduleProbeWindows(
                 TimeZone.of(first.timeZoneId),
+                TimeZone.of(second.timeZoneId),
                 lower.toKotlinInstant(),
                 upper.toKotlinInstant(),
             ) { cursor ->

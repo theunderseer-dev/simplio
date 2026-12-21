@@ -521,4 +521,22 @@ class RoomConflictStoreTest {
                 assertEquals("APPLIED", device.syncConflictDao().get(review.id)?.status)
             }
         }
+
+    @Test
+    fun `creating repeated conflict reviews prunes older closed reviews`() = runTest {
+        withConflictDevices {
+            localNote("Device note")
+            val createdIds = mutableListOf<String>()
+            repeat(8) { index ->
+                remoteNote("Cloud note $index")
+                createdIds += store.create(cloud.snapshot()).id
+            }
+            val remaining = device.syncConflictDao().getAll()
+            val open = remaining.filter { it.status == "OPEN" }
+            val closed = remaining.filter { it.status != "OPEN" }
+            assertEquals(listOf(createdIds.last()), open.map { it.reviewId })
+            assertEquals(5, closed.size)
+            assertNull(device.syncConflictDao().get(createdIds.first()))
+        }
+    }
 }

@@ -33,6 +33,22 @@ interface StudentPackageDao {
 
     @Query(
         """
+        SELECT sp.*
+        FROM student_packages sp
+        WHERE sp.id = (
+            SELECT sp2.id
+            FROM student_packages sp2
+            WHERE sp2.studentId = sp.studentId
+            ORDER BY sp2.purchasedOnEpochDay DESC, sp2.id DESC
+            LIMIT 1
+        )
+        ORDER BY sp.studentId
+        """,
+    )
+    suspend fun getLatestForAllStudents(): List<StudentPackageEntity>
+
+    @Query(
+        """
         UPDATE student_packages
         SET startedOnEpochDay = :startedOnEpochDay
         WHERE id = :packageId

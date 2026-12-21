@@ -32,13 +32,13 @@ interface ClassScheduleDao {
     suspend fun firstPurchasesByGroup(): List<GroupFirstPurchase>
 
     @Upsert
-    suspend fun save(schedule: ClassScheduleEntity)
+    suspend fun saveAll(schedules: List<ClassScheduleEntity>)
 
     @Insert
     suspend fun insertSlots(slots: List<ClassScheduleSlotEntity>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun attach(link: StudentGroupScheduleEntity)
+    suspend fun attachAll(links: List<StudentGroupScheduleEntity>)
 
     @Query("DELETE FROM class_schedule_slots WHERE scheduleId = :scheduleId")
     suspend fun deleteSlots(scheduleId: String)
