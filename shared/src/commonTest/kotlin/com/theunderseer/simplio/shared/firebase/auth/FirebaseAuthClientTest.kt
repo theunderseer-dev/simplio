@@ -309,6 +309,32 @@ class FirebaseAuthClientTest {
     }
 
     @Test
+    fun `marks oauth invalid_grant and invalid_id_token refresh errors as requiring sign-in`() = runTest {
+        val payloads = listOf(
+            """{"error":{"code":400,"message":"INVALID_GRANT"}}""",
+            """{"error":{"code":400,"message":"INVALID_GRANT : Token has been expired or revoked."}}""",
+            """{"error":{"code":400,"message":"INVALID_ID_TOKEN"}}""",
+            """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}""",
+        )
+
+        payloads.forEach { payload ->
+            val engine = MockEngine {
+                respond(
+                    content = payload,
+                    status = HttpStatusCode.BadRequest,
+                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
+                )
+            }
+            withAuthClient(engine) { client ->
+                val error = assertFailsWith<FirebaseAuthException>("Expected failure for $payload") {
+                    client.refreshSession("revoked-refresh-token")
+                }
+                assertTrue(error.requiresSignIn, "Expected requiresSignIn=true for $payload")
+            }
+        }
+    }
+
+    @Test
     fun `rejects refresh response without required session fields`() = runTest {
         // Given
         val engine = MockEngine {
