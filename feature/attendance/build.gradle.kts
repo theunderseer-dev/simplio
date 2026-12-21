@@ -87,9 +87,6 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     filter.excludeTestsMatching("*.screen.AttendanceScreenMarkAttendanceUiTest")
     filter.excludeTestsMatching("*.screen.AttendanceScreenPackageRenewalUiTest")
     filter.excludeTestsMatching("*.screen.AttendanceScreenRegistrationUiTest")
-    // Probes 700 years of NSTimeZone DST transitions (~22s locally, >60s runTest timeout on CI runners);
-    // verified on desktopTest and tracked for optimization in fix/stability-and-ci.
-    filter.excludeTestsMatching("*.ScheduleOverlapTest.disjoint seasonal patterns*")
 }
 
 kover {

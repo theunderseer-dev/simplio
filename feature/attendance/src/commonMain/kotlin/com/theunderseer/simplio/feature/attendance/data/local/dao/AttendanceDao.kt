@@ -8,6 +8,7 @@ import androidx.room.Upsert
 import com.theunderseer.simplio.feature.attendance.data.local.entity.AttendanceEntity
 import com.theunderseer.simplio.feature.attendance.data.local.model.ClassAttendancePresence
 import com.theunderseer.simplio.feature.attendance.data.local.model.ClassAttendanceRow
+import com.theunderseer.simplio.feature.attendance.data.local.model.StudentAttendanceDate
 
 @Dao
 interface AttendanceDao {
@@ -37,6 +38,35 @@ interface AttendanceDao {
         """,
     )
     suspend fun getClassAttendancePresence(firstDay: Long, lastDay: Long): List<ClassAttendancePresence>
+
+    @Query(
+        """
+        SELECT DISTINCT student_packages.studentId, attendance.attendedOnEpochDay
+        FROM attendance
+        INNER JOIN student_packages ON student_packages.id = attendance.packageId
+        """,
+    )
+    suspend fun getAllAttendanceDatesByStudent(): List<StudentAttendanceDate>
+
+    @Query(
+        """
+        SELECT attendance.*
+        FROM attendance
+        INNER JOIN (
+            SELECT sp.id
+            FROM student_packages sp
+            WHERE sp.id = (
+                SELECT sp2.id
+                FROM student_packages sp2
+                WHERE sp2.studentId = sp.studentId
+                ORDER BY sp2.purchasedOnEpochDay DESC, sp2.id DESC
+                LIMIT 1
+            )
+        ) latest_packages ON latest_packages.id = attendance.packageId
+        ORDER BY attendance.packageId, attendance.attendedOnEpochDay
+        """,
+    )
+    suspend fun getForLatestPackages(): List<AttendanceEntity>
 
     @Query("SELECT * FROM attendance ORDER BY packageId, attendedOnEpochDay")
     suspend fun getAll(): List<AttendanceEntity>

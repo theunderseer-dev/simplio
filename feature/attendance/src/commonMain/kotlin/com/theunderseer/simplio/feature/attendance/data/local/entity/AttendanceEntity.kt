@@ -17,7 +17,7 @@ import androidx.room.Index
         ),
     ],
     indices = [
-        Index("packageId"),
+        Index("attendedOnEpochDay"),
     ],
 )
 data class AttendanceEntity(
