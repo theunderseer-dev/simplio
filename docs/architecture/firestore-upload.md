@@ -96,7 +96,7 @@ authentication errors, cancellation and background wake-up on Room changes.
 Desktop tests reopen the real database, validate migration 7 to 8, and inject a checkpoint write failure
 to verify transactional rollback. Firestore Emulator tests verify actual atomic rollback on a failed
 document precondition and head conflicts between independent local databases. Set
-`FIRESTORE_EMULATOR_HOST=127.0.0.1:8187` to include them; otherwise those integration tests are skipped.
+`FIRESTORE_EMULATOR_HOST=127.0.0.1:8189` to include them; otherwise those integration tests are skipped.
 They use a demo project and emulator owner credentials. They do not validate production Security Rules.
 
 ## Remaining work

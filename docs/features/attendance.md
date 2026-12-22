@@ -44,17 +44,14 @@
 - database initialization on application startup;
 - database lifecycle management on application shutdown.
 
-### Not implemented yet
+#### Presentation and navigation
 
 - roster/query API for displaying current students;
-- presentation state;
-- ViewModel;
-- Compose Attendance UI;
-- attendance history UI;
-- renewal UI;
-- scheduled reminders;
-- manual Attendance navigation;
+- presentation state and `AttendanceViewModel`;
+- Compose Attendance UI, attendance history UI, and renewal UI;
+- scheduled reminders on macOS;
 - copyable attendance summary.
+
 ## Renewal attendance boundary
 
 A completed package may be renewed on its final attendance date as a purchase only. The first-attendance checkbox

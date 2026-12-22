@@ -23,7 +23,7 @@
 - A class upload unit includes every pending package with a grant for that class, and the reciprocal pending class dependencies of a changed package. The 400-business-document / 8 MiB atomic limit remains; oversized units pause rather than publish partial compensation.
 - Pull restores stored grants, never reapplies cancellation logic, and creates no echo upload. Repeat pull and upload receipt recovery cannot add days again.
 - Conflict review selects each affected student's complete package/attendance graph together with the class decision, in either direction. Cancellation versus attendance remains an explicit choice. It never combines a cancelled class with the other side's uncompensated package. Conflicting independent offline changes still use the existing review policy rather than automatic arithmetic merging.
-- Upgrade all devices for the account before using protocol 7. Older clients reject the newer head; existing frozen protocol 1–6 requests retain their original body and receipt semantics.
+- Upgrade all devices for the account before using protocol 7 or newer (current protocol is 8 with Room schema 17). Older clients reject the newer head; existing frozen protocol 1–7 requests retain their original body and receipt semantics.
 
 ## Validation
 
