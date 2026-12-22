@@ -108,7 +108,7 @@ class AttendanceViewModelLoadingTest {
         // Then
         assertEquals(
             AttendanceUiState.Error(
-                message = "Registered student ${student.id} has no package",
+                message = "Failed to load attendance",
             ),
             viewModel.uiState.value,
         )

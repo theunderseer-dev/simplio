@@ -110,7 +110,9 @@ class CancelledClassPackagesTest {
             val other = testClassSchedule(id = "other")
             RoomClassScheduleRepository(database).save(other)
             database.classScheduleDao().detachGroup(students.last().student.groupId)
-            database.classScheduleDao().attach(StudentGroupScheduleEntity(students.last().student.groupId, other.id))
+            database.classScheduleDao().attachAll(
+                listOf(StudentGroupScheduleEntity(students.last().student.groupId, other.id)),
+            )
             val repository = RoomClassAttendanceRepository(database, ClassAttendanceTestClock())
             repository.save(repository.load(ClassAttendanceTestData.session.id), emptyMap(), true)
             assertTrue(

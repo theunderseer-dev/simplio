@@ -204,7 +204,10 @@ class RoomUploadStoreTest {
             val student = database.registerSyncStudent().student
             val store = RoomUploadStore(database)
             store.acknowledgeCatalog()
-            RoomStudentRepository(database).updateNote(student.id, "x".repeat(910_000))
+            RoomSyncJournal.write(database) { journal ->
+                database.studentDao().updateNote(student.id, "x".repeat(910_000))
+                journal.upsertStudent(student.id)
+            }
             val error = assertFailsWith<UploadPreparationFailure> { store.prepare(testUploadTarget) }
             assertEquals(UploadProblem.TOO_LARGE, error.problem)
             assertNull(database.syncUploadDao().getBatch())

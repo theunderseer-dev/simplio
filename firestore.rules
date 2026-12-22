@@ -5,6 +5,7 @@ service cloud.firestore {
     function ownsWorkspace(uid) {
       return request.auth != null
         && request.auth.uid == uid
+        && 'email_verified' in request.auth.token
         && request.auth.token.email_verified == true;
     }
 
@@ -15,17 +16,58 @@ service cloud.firestore {
       ];
     }
 
+    function isNonEmptyId(value) {
+      return value is string && value.size() > 0 && value.size() <= 128;
+    }
+
+    function isValidRecordEnvelope(data) {
+      return 'schemaVersion' in data
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1
+        && 'isDeleted' in data
+        && data.isDeleted is bool
+        && 'lastMutationId' in data
+        && isNonEmptyId(data.lastMutationId);
+    }
+
+    function isValidReceipt(batchId, data) {
+      return 'batchId' in data
+        && data.batchId == batchId
+        && 'protocolVersion' in data
+        && data.protocolVersion is int
+        && data.protocolVersion >= 1
+        && 'mutationIds' in data
+        && data.mutationIds is list
+        && data.mutationIds.size() >= 1
+        && data.mutationIds.size() <= 400;
+    }
+
+    function isValidHead(uid, data) {
+      return 'batchId' in data
+        && isNonEmptyId(data.batchId)
+        && 'protocolVersion' in data
+        && data.protocolVersion is int
+        && data.protocolVersion >= 1
+        && (resource == null || data.protocolVersion >= resource.data.protocolVersion)
+        && existsAfter(/databases/$(database)/documents/users/$(uid)/syncReceipts/$(data.batchId));
+    }
+
     match /users/{uid}/{collectionId}/{documentId} {
       // The sync protocol represents deletions by updating documents to tombstones.
-      allow read, create, update: if ownsWorkspace(uid) && isAttendanceCollection(collectionId);
+      allow read: if ownsWorkspace(uid) && isAttendanceCollection(collectionId);
+      allow create, update: if ownsWorkspace(uid)
+        && isAttendanceCollection(collectionId)
+        && isValidRecordEnvelope(request.resource.data);
     }
 
     match /users/{uid}/syncState/attendance {
-      allow get, create, update: if ownsWorkspace(uid);
+      allow get: if ownsWorkspace(uid);
+      allow create, update: if ownsWorkspace(uid) && isValidHead(uid, request.resource.data);
     }
 
     match /users/{uid}/syncReceipts/{batchId} {
-      allow get, create: if ownsWorkspace(uid);
+      allow get: if ownsWorkspace(uid);
+      allow create: if ownsWorkspace(uid) && isValidReceipt(batchId, request.resource.data);
     }
   }
 }

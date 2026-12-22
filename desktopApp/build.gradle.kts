@@ -90,6 +90,12 @@ if (isMacHost) {
                 copy.from(library)
             }
 
+            "desktopTest" -> {
+                dependsOn(compileNotifications)
+                inputs.file(library)
+                (this as Test).systemProperty("simplio.macNotificationsLibrary", library.get().asFile.absolutePath)
+            }
+
             "createDistributable" -> {
                 dependsOn(compileNotifications)
                 inputs.file(library)

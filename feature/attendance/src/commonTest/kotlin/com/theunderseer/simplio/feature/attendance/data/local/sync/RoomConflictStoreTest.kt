@@ -502,7 +502,10 @@ class RoomConflictStoreTest {
     fun `oversized device selection keeps the archive and queue so the cloud version can still be selected`() =
         runTest {
             withConflictDevices {
-                localNote("x".repeat(900_000))
+                RoomSyncJournal.write(device) { journal ->
+                    device.studentDao().updateNote(localStudentId, "x".repeat(900_000))
+                    journal.upsertStudent(localStudentId)
+                }
                 remoteNote("Cloud note")
                 val review = store.create(cloud.snapshot())
                 val pending = RoomSyncOutbox(device).getPending()
@@ -518,4 +521,22 @@ class RoomConflictStoreTest {
                 assertEquals("APPLIED", device.syncConflictDao().get(review.id)?.status)
             }
         }
+
+    @Test
+    fun `creating repeated conflict reviews prunes older closed reviews`() = runTest {
+        withConflictDevices {
+            localNote("Device note")
+            val createdIds = mutableListOf<String>()
+            repeat(8) { index ->
+                remoteNote("Cloud note $index")
+                createdIds += store.create(cloud.snapshot()).id
+            }
+            val remaining = device.syncConflictDao().getAll()
+            val open = remaining.filter { it.status == "OPEN" }
+            val closed = remaining.filter { it.status != "OPEN" }
+            assertEquals(listOf(createdIds.last()), open.map { it.reviewId })
+            assertEquals(5, closed.size)
+            assertNull(device.syncConflictDao().get(createdIds.first()))
+        }
+    }
 }

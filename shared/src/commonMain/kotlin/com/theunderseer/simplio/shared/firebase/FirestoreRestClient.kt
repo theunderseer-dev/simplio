@@ -1,6 +1,7 @@
 package com.theunderseer.simplio.shared.firebase
 
 import com.theunderseer.simplio.shared.firebase.auth.FirebaseAuthException
+import com.theunderseer.simplio.shared.firebase.auth.FirebaseSession
 import com.theunderseer.simplio.shared.firebase.auth.FirebaseSessionManager
 import io.ktor.client.HttpClient
 import io.ktor.client.request.bearerAuth
@@ -10,6 +11,7 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLBuilder
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
@@ -34,20 +36,20 @@ class FirestoreRestClient(
     val projectId: String get() = config.projectId
 
     init {
-        require(projectId.matches(Regex("[a-zA-Z0-9-]+")))
-        requireSegment(userId)
+        requireFirestoreProjectId(projectId)
+        requireFirestoreSegment(userId)
     }
 
     fun documentName(collection: String, id: String): String {
-        requireSegment(collection)
-        requireSegment(id)
+        requireFirestoreSegment(collection)
+        requireFirestoreSegment(id)
         return "projects/$projectId/databases/(default)/documents/users/$userId/$collection/$id"
     }
 
     suspend fun getDocument(collection: String, id: String): FirestoreDocument? {
         val name = documentName(collection, id)
         val response = authorized { token ->
-            httpClient.get(endpoint(name)) { bearerAuth(token) }
+            httpClient.get(firestoreEndpoint(name)) { bearerAuth(token) }
         }
         if (response.status.value == 404) return null
         checkStatus(response)
@@ -56,7 +58,7 @@ class FirestoreRestClient(
             require(document.getValue("name").jsonPrimitive.content == name)
             FirestoreDocument(
                 fields = document["fields"]?.jsonObject ?: JsonObject(emptyMap()),
-                updateTime = timestamp(document.getValue("updateTime").jsonPrimitive.content),
+                updateTime = parseFirestoreTimestamp(document.getValue("updateTime").jsonPrimitive.content),
             )
         }
     }
@@ -66,7 +68,7 @@ class FirestoreRestClient(
         val name = documentName(collection, id)
         val body = buildJsonObject { put("documents", JsonArray(listOf(JsonPrimitive(name)))) }.toString()
         val response = authorized { token ->
-            httpClient.post(endpoint("projects/$projectId/databases/(default)/documents:batchGet")) {
+            httpClient.post(firestoreEndpoint("projects/$projectId/databases/(default)/documents:batchGet")) {
                 bearerAuth(token)
                 contentType(ContentType.Application.Json)
                 setBody(body)
@@ -77,14 +79,14 @@ class FirestoreRestClient(
             val rows = Json.parseToJsonElement(response.bodyAsText()).jsonArray
             require(rows.size == 1)
             val row = rows.single().jsonObject
-            val readTime = timestamp(row.getValue("readTime").jsonPrimitive.content)
+            val readTime = parseFirestoreTimestamp(row.getValue("readTime").jsonPrimitive.content)
             val found = row["found"]?.jsonObject
             val document = if (found != null) {
                 require(row["missing"] == null)
                 require(found.getValue("name").jsonPrimitive.content == name)
                 FirestoreDocument(
                     fields = found["fields"]?.jsonObject ?: JsonObject(emptyMap()),
-                    updateTime = timestamp(found.getValue("updateTime").jsonPrimitive.content),
+                    updateTime = parseFirestoreTimestamp(found.getValue("updateTime").jsonPrimitive.content),
                 )
             } else {
                 require(row.getValue("missing").jsonPrimitive.content == name)
@@ -102,8 +104,8 @@ class FirestoreRestClient(
         afterId: String? = null,
         pageSize: Int = 500,
     ): FirestoreDocumentPage {
-        requireSegment(collection)
-        timestamp(readTime)
+        requireFirestoreSegment(collection)
+        parseFirestoreTimestamp(readTime)
         require(pageSize in 1..500)
         val prefix = "projects/$projectId/databases/(default)/documents/users/$userId/$collection"
         val body = buildJsonObject {
@@ -145,8 +147,11 @@ class FirestoreRestClient(
                 },
             )
         }.toString()
+        val queryEndpoint = firestoreEndpoint(
+            "projects/$projectId/databases/(default)/documents/users/$userId:runQuery",
+        )
         val response = authorized { token ->
-            httpClient.post(endpoint("projects/$projectId/databases/(default)/documents/users/$userId:runQuery")) {
+            httpClient.post(queryEndpoint) {
                 bearerAuth(token)
                 contentType(ContentType.Application.Json)
                 setBody(body)
@@ -164,8 +169,8 @@ class FirestoreRestClient(
                 val name = document.getValue("name").jsonPrimitive.content
                 require(name.startsWith("$prefix/"))
                 val id = name.removePrefix("$prefix/")
-                requireSegment(id)
-                val version = timestamp(document.getValue("updateTime").jsonPrimitive.content)
+                requireFirestoreSegment(id)
+                val version = parseFirestoreTimestamp(document.getValue("updateTime").jsonPrimitive.content)
                 require(Instant.parse(version) <= Instant.parse(readTime))
                 FirestoreNamedDocument(id, document["fields"]?.jsonObject ?: JsonObject(emptyMap()), version)
             }
@@ -184,10 +189,10 @@ class FirestoreRestClient(
             require(name.startsWith(prefix))
             val segments = name.removePrefix(prefix).split('/')
             require(segments.size == 2)
-            segments.forEach(::requireSegment)
+            segments.forEach(::requireFirestoreSegment)
         }
         val response = authorized { token ->
-            httpClient.post(endpoint("projects/$projectId/databases/(default)/documents:commit")) {
+            httpClient.post(firestoreEndpoint("projects/$projectId/databases/(default)/documents:commit")) {
                 bearerAuth(token)
                 contentType(ContentType.Application.Json)
                 setBody(body)
@@ -198,21 +203,39 @@ class FirestoreRestClient(
             val results = Json.parseToJsonElement(response.bodyAsText()).jsonObject
                 .getValue("writeResults").jsonArray
             require(results.size == writes.size)
-            results.map { timestamp(it.jsonObject.getValue("updateTime").jsonPrimitive.content) }
+            results.map { parseFirestoreTimestamp(it.jsonObject.getValue("updateTime").jsonPrimitive.content) }
         }
     }
 
     private suspend fun authorized(request: suspend (String) -> HttpResponse): HttpResponse {
         if (sessionManager.session.value == null) throw FirestoreFailure(FirestoreFailureKind.AUTHENTICATION)
+        val initialSession = acquireSession(rejectedIdToken = null)
+        val firstResponse = executeAuthorized(initialSession.idToken, request)
+        if (firstResponse.status != HttpStatusCode.Unauthorized) return firstResponse
+        firstResponse.discardResponseBody()
+        if (sessionManager.session.value == null) throw FirestoreFailure(FirestoreFailureKind.AUTHENTICATION)
+        val refreshedSession = acquireSession(rejectedIdToken = initialSession.idToken)
+        return executeAuthorized(refreshedSession.idToken, request)
+    }
+
+    private suspend fun acquireSession(rejectedIdToken: String?): FirebaseSession {
         val session = try {
-            sessionManager.getValidSession()
+            if (rejectedIdToken == null) {
+                sessionManager.getValidSession()
+            } else {
+                sessionManager.refreshAfterUnauthorized(rejectedIdToken)
+            }
         } catch (error: FirebaseAuthException) {
             throw FirestoreFailure(
                 if (error.requiresSignIn) FirestoreFailureKind.AUTHENTICATION else FirestoreFailureKind.RETRYABLE,
             )
         }
         if (session.userId != userId) throw CancellationException("Cloud account changed")
-        val response = request(session.idToken)
+        return session
+    }
+
+    private suspend fun executeAuthorized(idToken: String, request: suspend (String) -> HttpResponse): HttpResponse {
+        val response = request(idToken)
         if (sessionManager.session.value?.userId != userId) throw CancellationException("Cloud account changed")
         return response
     }
@@ -250,17 +273,33 @@ class FirestoreRestClient(
     } catch (error: Exception) {
         throw FirestoreFailure(FirestoreFailureKind.INVALID_RESPONSE)
     }
+}
 
-    private fun endpoint(resource: String): String = URLBuilder("https://firestore.googleapis.com/v1/")
-        .apply { appendPathSegments(resource.split('/')) }
-        .buildString()
+private val PROJECT_ID_PATTERN = Regex("[a-zA-Z0-9-]+")
 
-    private fun timestamp(value: String): String = value.also { Instant.parse(it) }
+internal fun requireFirestoreProjectId(projectId: String) {
+    require(projectId.matches(PROJECT_ID_PATTERN))
+}
 
-    private fun requireSegment(value: String) {
-        require(value.isNotBlank() && '/' !in value && value != "." && value != "..")
+internal fun requireFirestoreSegment(value: String) {
+    require(value.isNotBlank() && '/' !in value && value != "." && value != "..")
+}
+
+internal suspend fun HttpResponse.discardResponseBody() {
+    try {
+        check(bodyAsText().length >= 0)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        return
     }
 }
+
+private fun firestoreEndpoint(resource: String): String = URLBuilder("https://firestore.googleapis.com/v1/")
+    .apply { appendPathSegments(resource.split('/')) }
+    .buildString()
+
+private fun parseFirestoreTimestamp(value: String): String = value.also { Instant.parse(it) }
 
 data class FirestoreDocument(val fields: JsonObject, val updateTime: String)
 

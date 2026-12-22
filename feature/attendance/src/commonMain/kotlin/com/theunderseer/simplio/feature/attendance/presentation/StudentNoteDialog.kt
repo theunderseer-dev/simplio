@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.theunderseer.simplio.feature.attendance.domain.model.MAX_STUDENT_NOTE_LENGTH
 import com.theunderseer.simplio.feature.attendance.domain.model.Student
 import com.theunderseer.simplio.shared.presentation.components.SimplioTextButton
 
@@ -36,9 +37,10 @@ internal fun StudentNoteDialog(
                 OutlinedTextField(
                     shape = MaterialTheme.shapes.small,
                     value = note,
-                    onValueChange = { note = it },
+                    onValueChange = { if (it.length <= MAX_STUDENT_NOTE_LENGTH) note = it },
                     label = { Text("Note (optional)") },
-                    singleLine = true,
+                    minLines = 2,
+                    maxLines = 6,
                     enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth().testTag("student-note-input"),
                 )

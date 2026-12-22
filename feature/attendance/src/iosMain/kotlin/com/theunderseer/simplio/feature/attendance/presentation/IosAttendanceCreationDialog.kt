@@ -58,6 +58,7 @@ internal fun IosAttendanceCreationDialog(
                 state = submission.state,
                 onCreate = { request -> submission.submit { creation.addSchedule(request) } },
                 onDismiss = onDismiss,
+                now = now,
             )
         }
     }

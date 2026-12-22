@@ -87,6 +87,20 @@ class RoomStudentPackageRepository(private val database: AttendanceDatabase) : S
         return entity.toDomain(attendance = attendance)
     }
 
+    override suspend fun getLatestPackagesForStudents(studentIds: Collection<Int>): Map<Int, StudentPackage> {
+        if (studentIds.isEmpty()) return emptyMap()
+        val requested = studentIds.toSet()
+        val latest = studentPackageDao.getLatestForAllStudents().filter { it.studentId in requested }
+        val attendanceByPackage = if (latest.isEmpty()) {
+            emptyMap()
+        } else {
+            attendanceDao.getForLatestPackages().groupBy { it.packageId }
+        }
+        return latest.associate { entity ->
+            entity.studentId to entity.toDomain(attendance = attendanceByPackage[entity.id].orEmpty())
+        }
+    }
+
     override suspend fun recordAttendance(packageId: Int, attendedOn: LocalDate, visitCount: Int) {
         RoomSyncJournal.write(database) { journal ->
             val epochDay = attendedOn.toEpochDays()
@@ -131,4 +145,16 @@ class RoomStudentPackageRepository(private val database: AttendanceDatabase) : S
 
     override suspend fun getAttendanceDatesForStudent(studentId: Int): Set<LocalDate> =
         attendanceDao.getAttendanceDatesForStudent(studentId).map(LocalDate::fromEpochDays).toSet()
+
+    override suspend fun getAttendanceDatesForStudents(studentIds: Collection<Int>): Map<Int, Set<LocalDate>> {
+        if (studentIds.isEmpty()) return emptyMap()
+        val requested = studentIds.toSet()
+        val grouped = mutableMapOf<Int, MutableSet<LocalDate>>()
+        for (row in attendanceDao.getAllAttendanceDatesByStudent()) {
+            if (row.studentId in requested) {
+                grouped.getOrPut(row.studentId) { mutableSetOf() }.add(LocalDate.fromEpochDays(row.attendedOnEpochDay))
+            }
+        }
+        return studentIds.associateWith { grouped[it].orEmpty() }
+    }
 }
