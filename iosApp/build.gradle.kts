@@ -45,3 +45,13 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     // Keychain services are available in a booted simulator.
     standalone.set(false)
 }
+
+ktlint {
+    val separator = File.separator
+
+    filter {
+        exclude { element ->
+            element.file.path.contains("${separator}build${separator}generated$separator")
+        }
+    }
+}

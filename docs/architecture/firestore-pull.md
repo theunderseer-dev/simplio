@@ -91,7 +91,7 @@ migration 8 to 9, database reopening, rollback and preventing default catalog re
 `FirestorePullEmulatorTest` verifies actual exchange between two independent Room databases,
 historical reads during concurrent writes, and a 501-document collection crossing a page boundary.
 
-Set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8187` to include emulator tests; without it they are skipped.
+Set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8189` to include emulator tests; without it they are skipped.
 The demo-project fixture uses emulator owner credentials and does not test production Security Rules.
 No Rules are deployed by these tests.
 

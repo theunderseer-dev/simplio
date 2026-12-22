@@ -18,6 +18,12 @@ plugins {
 }
 
 subprojects {
+    pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+        extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
+            jvmToolchain(21)
+        }
+    }
+
     pluginManager.withPlugin("dev.detekt") {
         val detektConfig = rootProject.file("config/detekt/detekt.yml")
         val baselineFile = layout.projectDirectory.file("detekt-baseline.xml").asFile
