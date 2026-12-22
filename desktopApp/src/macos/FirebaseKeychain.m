@@ -33,6 +33,7 @@ static OSStatus withKeychainInteraction(BOOL allowUserInteraction, OSStatus (^op
 #pragma clang diagnostic pop
 
 static NSDictionary *itemQuery(JNIEnv *env, jstring projectId) {
+    if (projectId == NULL) return nil;
     const char *raw = (*env)->GetStringUTFChars(env, projectId, NULL);
     if (raw == NULL) return nil;
     NSString *account = [NSString stringWithUTF8String:raw];
@@ -47,14 +48,22 @@ static NSDictionary *itemQuery(JNIEnv *env, jstring projectId) {
 }
 
 static void throwStatus(JNIEnv *env, OSStatus status) {
+    if ((*env)->ExceptionCheck(env)) return;
     jclass exceptionClass = (*env)->FindClass(env, "com/theunderseer/simplio/auth/MacKeychainOperationException");
     if (exceptionClass == NULL) return;
     jmethodID constructor = (*env)->GetMethodID(env, exceptionClass, "<init>", "(IZ)V");
-    if (constructor == NULL) return;
+    if (constructor == NULL) {
+        (*env)->DeleteLocalRef(env, exceptionClass);
+        return;
+    }
     jboolean temporarilyUnavailable = status == errSecInteractionNotAllowed ||
         status == errSecInteractionRequired || status == errSecNotAvailable || status == errSecInDarkWake;
     jthrowable exception = (*env)->NewObject(env, exceptionClass, constructor, (jint)status, temporarilyUnavailable);
-    if (exception != NULL) (*env)->Throw(env, exception);
+    if (exception != NULL) {
+        (*env)->Throw(env, exception);
+        (*env)->DeleteLocalRef(env, exception);
+    }
+    (*env)->DeleteLocalRef(env, exceptionClass);
 }
 
 JNIEXPORT jbyteArray JNICALL JNI_METHOD(readItemWithInteraction)(
@@ -88,7 +97,10 @@ JNIEXPORT void JNICALL JNI_METHOD(writeItem)(
 ) {
     @autoreleasepool {
         NSDictionary *query = itemQuery(env, projectId);
-        if (query == nil) return;
+        if (query == nil || bytes == NULL) {
+            throwStatus(env, errSecParam);
+            return;
+        }
         jsize size = (*env)->GetArrayLength(env, bytes);
         NSMutableData *data = [NSMutableData dataWithLength:(NSUInteger)size];
         (*env)->GetByteArrayRegion(env, bytes, 0, size, data.mutableBytes);
@@ -113,7 +125,10 @@ JNIEXPORT void JNICALL JNI_METHOD(writeItem)(
 JNIEXPORT void JNICALL JNI_METHOD(clearItem)(JNIEnv *env, jobject self, jstring projectId, jboolean allowUserInteraction) {
     @autoreleasepool {
         NSDictionary *query = itemQuery(env, projectId);
-        if (query == nil) return;
+        if (query == nil) {
+            throwStatus(env, errSecParam);
+            return;
+        }
         OSStatus status = withKeychainInteraction(allowUserInteraction, ^OSStatus {
             return SecItemDelete((__bridge CFDictionaryRef)query);
         });
