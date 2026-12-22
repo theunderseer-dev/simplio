@@ -8,11 +8,16 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TestTimeSource
+import kotlin.time.Instant
 
 class FirebaseSessionManagerTest {
     private val initialSession = FirebaseSession(
@@ -46,11 +51,11 @@ class FirebaseSessionManagerTest {
     @Test
     fun `returns valid session without refreshing`() = runTest {
         val api = FakeAuthApi()
-        val timeSource = TestTimeSource()
-        val manager = FirebaseSessionManager(api, timeSource)
+        val clock = TestClock()
+        val manager = FirebaseSessionManager(api, clock)
 
         manager.signIn("owner@example.com", "test-password")
-        timeSource += 3_539.seconds
+        clock += 3_539.seconds
 
         assertSame(initialSession, manager.getValidSession())
         assertEquals(emptyList(), api.requestedRefreshTokens)
@@ -59,8 +64,8 @@ class FirebaseSessionManagerTest {
     @Test
     fun `parallel requests refresh session only once`() = runTest {
         val api = FakeAuthApi()
-        val timeSource = TestTimeSource()
-        val manager = FirebaseSessionManager(api, timeSource)
+        val clock = TestClock()
+        val manager = FirebaseSessionManager(api, clock)
         val refreshStarted = CompletableDeferred<Unit>()
         val finishRefresh = CompletableDeferred<Unit>()
 
@@ -71,7 +76,7 @@ class FirebaseSessionManagerTest {
         }
 
         manager.signIn("owner@example.com", "test-password")
-        timeSource += 3_540.seconds
+        clock += 3_540.seconds
 
         val requests = List(5) {
             async { manager.getValidSession() }
@@ -94,8 +99,8 @@ class FirebaseSessionManagerTest {
     @Test
     fun `signing out during refresh does not restore session`() = runTest {
         val api = FakeAuthApi()
-        val timeSource = TestTimeSource()
-        val manager = FirebaseSessionManager(api, timeSource)
+        val clock = TestClock()
+        val manager = FirebaseSessionManager(api, clock)
         val refreshStarted = CompletableDeferred<Unit>()
         val finishRefresh = CompletableDeferred<Unit>()
 
@@ -106,7 +111,7 @@ class FirebaseSessionManagerTest {
         }
 
         manager.signIn("owner@example.com", "test-password")
-        timeSource += 3_540.seconds
+        clock += 3_540.seconds
 
         val request = async { manager.getValidSession() }
 
@@ -124,9 +129,9 @@ class FirebaseSessionManagerTest {
     @Test
     fun `invalid refresh token clears session`() = runTest {
         val api = FakeAuthApi()
-        val timeSource = TestTimeSource()
+        val clock = TestClock()
         val store = FakeSessionStore()
-        val manager = FirebaseSessionManager(api, timeSource, store)
+        val manager = FirebaseSessionManager(api, clock, store)
 
         api.refreshHandler = {
             throw FirebaseAuthException(
@@ -136,7 +141,7 @@ class FirebaseSessionManagerTest {
         }
 
         manager.signIn("owner@example.com", "test-password", rememberSession = true)
-        timeSource += 3_540.seconds
+        clock += 3_540.seconds
 
         assertFailsWith<FirebaseAuthException> {
             manager.getValidSession()
@@ -151,12 +156,12 @@ class FirebaseSessionManagerTest {
     fun `invalid background refresh still requires sign-in when Keychain cleanup fails`() = runTest {
         val authError = FirebaseAuthException(statusCode = 400, requiresSignIn = true)
         val api = FakeAuthApi().apply { refreshHandler = { throw authError } }
-        val timeSource = TestTimeSource()
+        val clock = TestClock()
         val store = FakeSessionStore()
-        val manager = FirebaseSessionManager(api, timeSource, store)
+        val manager = FirebaseSessionManager(api, clock, store)
         manager.signIn("owner@example.com", "test-password", rememberSession = true)
         store.failClear = true
-        timeSource += 3_540.seconds
+        clock += 3_540.seconds
 
         val failure = assertFailsWith<FirebaseAuthException> { manager.getValidSession() }
         assertSame(authError, failure)
@@ -167,12 +172,12 @@ class FirebaseSessionManagerTest {
 
     @Test
     fun `background refresh retries an unsaved token even if Firebase returns it again`() = runTest {
-        val timeSource = TestTimeSource()
+        val clock = TestClock()
         val store = FakeSessionStore()
-        val manager = FirebaseSessionManager(FakeAuthApi(), timeSource, store)
+        val manager = FirebaseSessionManager(FakeAuthApi(), clock, store)
         manager.signIn("owner@example.com", "test-password", rememberSession = true)
         store.requireInteractionForWrite = true
-        timeSource += 3_540.seconds
+        clock += 3_540.seconds
 
         assertSame(refreshedSession, manager.getValidSession())
         assertSame(refreshedSession, manager.session.value)
@@ -180,7 +185,7 @@ class FirebaseSessionManagerTest {
         assertEquals(listOf(true, false), store.writeInteractions)
 
         store.requireInteractionForWrite = false
-        timeSource += 3_540.seconds
+        clock += 3_540.seconds
         assertSame(refreshedSession, manager.getValidSession())
         assertEquals(refreshedSession.refreshToken, store.saved?.refreshToken)
         assertEquals(listOf(true, false, false), store.writeInteractions)
@@ -189,8 +194,8 @@ class FirebaseSessionManagerTest {
     @Test
     fun `temporary refresh failure preserves session for retry`() = runTest {
         val api = FakeAuthApi()
-        val timeSource = TestTimeSource()
-        val manager = FirebaseSessionManager(api, timeSource)
+        val clock = TestClock()
+        val manager = FirebaseSessionManager(api, clock)
 
         api.refreshHandler = {
             throw FirebaseAuthException(
@@ -200,7 +205,7 @@ class FirebaseSessionManagerTest {
         }
 
         manager.signIn("owner@example.com", "test-password")
-        timeSource += 3_540.seconds
+        clock += 3_540.seconds
 
         assertFailsWith<FirebaseAuthException> {
             manager.getValidSession()
@@ -367,6 +372,82 @@ class FirebaseSessionManagerTest {
         assertFailsWith<FirebaseSessionStorageException> { manager.signOut() }
         assertSame(initialSession, manager.session.value)
         assertEquals(initialSession.refreshToken, store.saved?.refreshToken)
+    }
+
+    @Test
+    fun `wall-clock jump across device sleep refreshes expired token even without uptime progress`() = runTest {
+        val api = FakeAuthApi()
+        val clock = TestClock()
+        val manager = FirebaseSessionManager(api, clock)
+
+        manager.signIn("owner@example.com", "test-password")
+        // Simulate 10m awake + 70m lid-closed sleep (80m UTC wall-clock elapsed, zero monotonic delay).
+        clock += 80.minutes
+
+        assertSame(refreshedSession, manager.getValidSession())
+        assertEquals(listOf(initialSession.refreshToken), api.requestedRefreshTokens)
+    }
+
+    @Test
+    fun `refreshAfterUnauthorized forces refresh of rejected token and coalesces concurrent callers`() = runTest {
+        val api = FakeAuthApi()
+        val clock = TestClock()
+        val manager = FirebaseSessionManager(api, clock)
+        val refreshStarted = CompletableDeferred<Unit>()
+        val finishRefresh = CompletableDeferred<Unit>()
+
+        api.refreshHandler = {
+            refreshStarted.complete(Unit)
+            finishRefresh.await()
+            refreshedSession
+        }
+
+        manager.signIn("owner@example.com", "test-password")
+        clock += 10.seconds
+
+        val callers = List(5) {
+            async { manager.refreshAfterUnauthorized(initialSession.idToken) }
+        }
+        refreshStarted.await()
+        finishRefresh.complete(Unit)
+
+        callers.awaitAll().forEach { session ->
+            assertSame(refreshedSession, session)
+        }
+        assertSame(refreshedSession, manager.refreshAfterUnauthorized(initialSession.idToken))
+        assertEquals(listOf(initialSession.refreshToken), api.requestedRefreshTokens)
+    }
+
+    @Test
+    fun `sessionExpired distinguishes background credential revocation from explicit sign-out`() = runTest {
+        val api = FakeAuthApi()
+        val clock = TestClock()
+        val manager = FirebaseSessionManager(api, clock)
+        assertFalse(manager.sessionExpired.value)
+
+        manager.signIn("owner@example.com", "test-password")
+        assertFalse(manager.sessionExpired.value)
+
+        api.refreshHandler = { throw FirebaseAuthException(statusCode = 400, requiresSignIn = true) }
+        assertFailsWith<FirebaseAuthException> {
+            manager.refreshAfterUnauthorized(initialSession.idToken)
+        }
+        assertNull(manager.session.value)
+        assertTrue(manager.sessionExpired.value)
+
+        manager.signIn("owner@example.com", "test-password")
+        assertFalse(manager.sessionExpired.value)
+
+        manager.signOut()
+        assertFalse(manager.sessionExpired.value)
+    }
+
+    private class TestClock(private var current: Instant = Instant.parse("2026-12-18T09:00:00Z")) : Clock {
+        override fun now(): Instant = current
+
+        operator fun plusAssign(duration: Duration) {
+            current += duration
+        }
     }
 
     private class FakeSessionStore : FirebaseSessionStore {

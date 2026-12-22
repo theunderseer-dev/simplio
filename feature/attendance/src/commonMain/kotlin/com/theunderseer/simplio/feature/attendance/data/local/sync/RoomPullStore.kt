@@ -16,6 +16,7 @@ import com.theunderseer.simplio.feature.attendance.data.sync.UploadTarget
 import com.theunderseer.simplio.feature.attendance.domain.model.DefaultStudentGroups
 import com.theunderseer.simplio.feature.attendance.domain.model.PackagePlan
 import com.theunderseer.simplio.feature.attendance.domain.schedule.DefaultClassSchedule
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Instant
 
@@ -64,8 +65,11 @@ class RoomPullStore(private val database: AttendanceDatabase, private val target
             return@run false
         }
         if (!canReplace()) fail(UploadProblem.CONFLICT)
+        val records = dao.records()
         val rows = try {
-            mapCloudSnapshot(snapshot, dao.records())
+            mapCloudSnapshot(snapshot, records)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: IllegalArgumentException) {
             fail(UploadProblem.INVALID_DATA)
         } catch (error: IllegalStateException) {
@@ -93,14 +97,14 @@ class RoomPullStore(private val database: AttendanceDatabase, private val target
         database.classScheduleDao().clearSchedules()
         dao.clearGroups()
         dao.insertGroups(rows.groups)
-        rows.schedules.forEach { database.classScheduleDao().save(it) }
+        database.classScheduleDao().saveAll(rows.schedules)
         database.classScheduleDao().insertSlots(rows.slots)
-        rows.groupSchedules.forEach { database.classScheduleDao().attach(it) }
+        database.classScheduleDao().attachAll(rows.groupSchedules)
         dao.insertTypes(rows.types)
         dao.insertStudents(rows.students)
         dao.insertPackages(rows.packages)
         dao.insertAttendance(rows.attendance)
-        rows.classSessions.forEach { database.classSessionStateDao().save(it) }
+        database.classSessionStateDao().saveAll(rows.classSessions)
         dao.insertRecords(rows.records)
         reserveImportedIds(rows.records)
     }
@@ -130,7 +134,8 @@ class RoomPullStore(private val database: AttendanceDatabase, private val target
         val types = database.packageTypeDao().getAll()
         if (groups.size != DefaultStudentGroups.ALL.size || types.size != PackagePlan.entries.size) return false
         val scheduleDao = database.classScheduleDao()
-        val schedules = scheduleDao.schedules().map { it.toDomain(scheduleDao.slots()) }
+        val slotsBySchedule = scheduleDao.slots().groupBy { it.scheduleId }
+        val schedules = scheduleDao.schedules().map { it.toDomain(slotsBySchedule[it.id].orEmpty()) }
         if (schedules != listOf(
                 DefaultClassSchedule.schedule.copy(
                     slots = DefaultClassSchedule.schedule.slots.sortedBy { it.dayOfWeek.ordinal },

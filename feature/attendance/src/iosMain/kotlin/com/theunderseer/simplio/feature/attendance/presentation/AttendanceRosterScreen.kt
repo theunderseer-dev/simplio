@@ -129,7 +129,7 @@ private fun AttendanceRosterList(
     syncNotice: @Composable () -> Unit,
     isRefreshing: Boolean,
 ) {
-    var dialog by remember { mutableStateOf<StudentAttendanceUiState?>(null) }
+    var dialogStudentId by remember { mutableStateOf<Int?>(null) }
     val snackbarHost = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val deletion = remember(onDeleteStudent, scope) { onDeleteStudent?.let { IosRosterDeletion(scope, it) } }
@@ -157,7 +157,7 @@ private fun AttendanceRosterList(
                 onRefresh = refresh,
                 deletion = deletion,
                 onStudentClick = onStudentClick,
-                onAction = { dialog = it },
+                onAction = { dialogStudentId = it.registeredStudent.student.id },
             )
         }
         SnackbarHost(
@@ -181,9 +181,7 @@ private fun AttendanceRosterList(
     }
     if (roster != null) {
         if (deletion != null) IosRosterDeletionDialog(deletion)
-        dialog?.let { selected ->
-            AttendanceRosterActionDialog(selected, roster, now, onEdit) { dialog = null }
-        }
+        IosRosterActionDialog(dialogStudentId, roster, now, onEdit) { dialogStudentId = null }
     }
 }
 
