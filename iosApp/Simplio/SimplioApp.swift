@@ -32,10 +32,22 @@ private func attendanceDatabasePath(projectId: String, userId: String) -> String
   do {
     let support = try files.url(
       for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-    let directory = support.appending(
+    var directory = support.appending(
       path: "Simplio/accounts/\(account)", directoryHint: .isDirectory)
-    try files.createDirectory(at: directory, withIntermediateDirectories: true)
-    return directory.appending(path: "simplio.db").path
+    let protection: [FileAttributeKey: Any] = [
+      .protectionKey: FileProtectionType.completeUnlessOpen
+    ]
+    try files.createDirectory(
+      at: directory, withIntermediateDirectories: true, attributes: protection)
+    try files.setAttributes(protection, ofItemAtPath: directory.path)
+    var resourceValues = URLResourceValues()
+    resourceValues.isExcludedFromBackup = true
+    try directory.setResourceValues(resourceValues)
+    let databaseURL = directory.appending(path: "simplio.db")
+    if files.fileExists(atPath: databaseURL.path) {
+      try files.setAttributes(protection, ofItemAtPath: databaseURL.path)
+    }
+    return databaseURL.path
   } catch {
     return nil
   }

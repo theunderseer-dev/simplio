@@ -132,24 +132,41 @@ internal class DesktopAttendanceReminders(
     }
 
     suspend fun setEnabled(account: String, enabled: Boolean) {
-        guarded(account) {
-            if (activeAccount != account) return@guarded
-            if (!enabled) {
+        if (!enabled) {
+            guarded(account) {
+                if (activeAccount != account) return@guarded
                 preferences.setEnabledSince(account, null)
                 mutableSettings.value = AttendanceReminderSettings(account)
                 clearNotifications { it?.account == account }
-            } else {
-                val permission = center.requestAuthorization()
-                if (permission == NotificationAuthorization.ALLOWED && preferences.enabledSince(account) == null) {
-                    preferences.setEnabledSince(account, Clock.System.now())
-                }
-                mutableSettings.value = AttendanceReminderSettings(
-                    account = account,
-                    enabled = permission == NotificationAuthorization.ALLOWED,
-                    permissionDenied = permission == NotificationAuthorization.DENIED,
-                    failed = permission == NotificationAuthorization.ERROR,
-                )
             }
+            refresh.tryEmit(Unit)
+            return
+        }
+        var shouldRequestPermission = false
+        guarded(account) {
+            shouldRequestPermission = activeAccount == account
+        }
+        if (!shouldRequestPermission) return
+        // Request macOS notification permission outside the mutex so sign-out and sync are never blocked.
+        val permission = try {
+            withContext(Dispatchers.IO) { center.requestAuthorization() }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            reportFailure(account, error)
+            NotificationAuthorization.ERROR
+        }
+        guarded(account) {
+            if (activeAccount != account) return@guarded
+            if (permission == NotificationAuthorization.ALLOWED && preferences.enabledSince(account) == null) {
+                preferences.setEnabledSince(account, Clock.System.now())
+            }
+            mutableSettings.value = AttendanceReminderSettings(
+                account = account,
+                enabled = permission == NotificationAuthorization.ALLOWED,
+                permissionDenied = permission == NotificationAuthorization.DENIED,
+                failed = permission == NotificationAuthorization.ERROR,
+            )
         }
         refresh.tryEmit(Unit)
     }
