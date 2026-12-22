@@ -25,6 +25,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.theunderseer.simplio.feature.attendance.domain.model.MAX_STUDENT_NOTE_LENGTH
 import com.theunderseer.simplio.feature.attendance.domain.model.RegisteredStudent
 import com.theunderseer.simplio.feature.attendance.domain.model.StudentPackage
 import com.theunderseer.simplio.feature.attendance.resources.Res
@@ -72,6 +74,8 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import platform.Foundation.NSNotificationCenter
+import platform.UIKit.UIApplicationWillResignActiveNotification
 
 @Suppress("FunctionNaming")
 @Composable
@@ -97,6 +101,17 @@ internal fun IosStudentDetailsScreen(
         }
     }
 
+    DisposableEffect(editor, onUpdateNote) {
+        val observer = NSNotificationCenter.defaultCenter.addObserverForName(
+            name = UIApplicationWillResignActiveNotification,
+            `object` = null,
+            queue = null,
+        ) {
+            saveNote()
+        }
+        onDispose { NSNotificationCenter.defaultCenter.removeObserver(observer) }
+    }
+
     Column(
         Modifier.fillMaxSize()
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
@@ -105,7 +120,13 @@ internal fun IosStudentDetailsScreen(
         StudentDetailsHeader { saveNote(onBack) }
         HorizontalDivider()
         if (entry != null && editor != null) {
-            StudentDetailsContent(entry, editor, editable = onUpdateNote != null, onSaveNote = { saveNote() })
+            StudentDetailsContent(
+                entry = entry,
+                editor = editor,
+                editable = onUpdateNote != null,
+                onSaveNote = { saveNote() },
+                onDiscardAndBack = onBack,
+            )
         } else {
             Box(Modifier.fillMaxSize().padding(20.dp), contentAlignment = Alignment.Center) {
                 Text(stringResource(Res.string.ios_student_unavailable))
@@ -142,6 +163,7 @@ private fun StudentDetailsContent(
     editor: StudentNoteEditor,
     editable: Boolean,
     onSaveNote: () -> Unit,
+    onDiscardAndBack: () -> Unit,
 ) {
     Column(
         Modifier.fillMaxSize()
@@ -154,7 +176,7 @@ private fun StudentDetailsContent(
         Text(entry.student.fullName, style = MaterialTheme.typography.headlineSmall)
         CurrentPackageAttendance(entry.studentPackage)
         StudentPackageDetails(entry.studentPackage)
-        StudentNoteField(editor, editable, onSaveNote)
+        StudentNoteField(editor, editable, onSaveNote, onDiscardAndBack)
     }
 }
 
@@ -247,7 +269,12 @@ private fun StudentDetailValue(label: String, value: String) {
 
 @Suppress("FunctionNaming")
 @Composable
-private fun StudentNoteField(editor: StudentNoteEditor, editable: Boolean, onSave: () -> Unit) {
+private fun StudentNoteField(
+    editor: StudentNoteEditor,
+    editable: Boolean,
+    onSave: () -> Unit,
+    onDiscardAndBack: () -> Unit,
+) {
     val focus = LocalFocusManager.current
     var wasFocused by remember { mutableStateOf(false) }
     Column {
@@ -282,7 +309,10 @@ private fun StudentNoteField(editor: StudentNoteEditor, editable: Boolean, onSav
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
             )
-            TextButton(onClick = onSave) { Text(stringResource(Res.string.roster_retry)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onSave) { Text(stringResource(Res.string.roster_retry)) }
+                TextButton(onClick = onDiscardAndBack) { Text("Discard") }
+            }
         }
     }
 }
@@ -299,7 +329,8 @@ private class StudentNoteEditor(initialNote: String) {
     private var navigateAfterSave: (() -> Unit)? = null
 
     fun edit(text: String) {
-        draft = text
+        if (isSaving) return
+        draft = text.take(MAX_STUDENT_NOTE_LENGTH)
         errorMessage = null
     }
 

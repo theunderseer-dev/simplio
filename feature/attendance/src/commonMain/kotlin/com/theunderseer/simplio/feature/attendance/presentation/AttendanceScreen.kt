@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.theunderseer.simplio.feature.attendance.domain.model.CreatePackageTypeRequest
 import com.theunderseer.simplio.feature.attendance.domain.model.CreateStudentGroupRequest
 import com.theunderseer.simplio.feature.attendance.domain.model.PackageType
-import com.theunderseer.simplio.feature.attendance.domain.model.RegisteredStudent
 import com.theunderseer.simplio.feature.attendance.domain.model.Student
 import com.theunderseer.simplio.feature.attendance.domain.schedule.AttendanceCheckState
 import com.theunderseer.simplio.feature.attendance.domain.schedule.latestClassDate
@@ -107,6 +106,7 @@ fun AttendanceScreen(
     onDeletePackageType: (Int) -> Unit = {},
     onClearDeletePackageTypeState: () -> Unit = {},
     additionalOptions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
+    onRetry: () -> Unit = {},
 ) {
     var showPackageDialog by remember { mutableStateOf(false) }
     var showManageGroups by remember { mutableStateOf(false) }
@@ -117,8 +117,8 @@ fun AttendanceScreen(
         mutableStateOf(false)
     }
 
-    var deleteStudentDialog by remember {
-        mutableStateOf<Student?>(null)
+    var deleteStudentId by remember {
+        mutableStateOf<Int?>(null)
     }
 
     var attendanceDatePickerStudentId by remember {
@@ -129,7 +129,7 @@ fun AttendanceScreen(
         mutableStateOf<AttendanceRemovalRequest?>(null)
     }
 
-    var renewalStudent by remember { mutableStateOf<RegisteredStudent?>(null) }
+    var renewalTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
     var noteStudentId by remember { mutableStateOf<Int?>(null) }
 
@@ -144,10 +144,10 @@ fun AttendanceScreen(
                 !showManagePackages &&
                 !showGroupDialog &&
                 !showRegistrationDialog &&
-                deleteStudentDialog == null &&
+                deleteStudentId == null &&
                 attendanceDatePickerStudentId == null &&
                 attendanceRemovalRequest == null &&
-                renewalStudent == null &&
+                renewalTarget == null &&
                 noteStudentId == null
             LaunchedEffect(reminderSessionId, canOpenReminder) {
                 if (reminderSessionId != null && canOpenReminder) onOpenReminder(reminderSessionId)
@@ -217,9 +217,9 @@ fun AttendanceScreen(
 
             LaunchedEffect(renewState) {
                 if (renewState is RenewStudentPackageUiState.Success &&
-                    renewState.studentId == renewalStudent?.student?.id
+                    renewState.studentId == renewalTarget?.first
                 ) {
-                    renewalStudent = null
+                    renewalTarget = null
                     onClearRenewStudentPackageState()
                 }
             }
@@ -275,7 +275,7 @@ fun AttendanceScreen(
                         showRegistrationDialog = true
                     },
                     onDeleteStudentClick = { student ->
-                        deleteStudentDialog = student
+                        deleteStudentId = student.id
                     },
                     onCopyAttendanceClick = { groupId ->
                         val groupAttendance = state.attendance.copy(
@@ -303,7 +303,8 @@ fun AttendanceScreen(
 
                             if (row.requiresRenewal) {
                                 onClearRenewStudentPackageState()
-                                renewalStudent = row.registeredStudent
+                                renewalTarget = row.registeredStudent.student.id to
+                                    row.registeredStudent.studentPackage.id
                             } else {
                                 when (row.checkState) {
                                     AttendanceCheckState.Pending -> {
@@ -410,37 +411,50 @@ fun AttendanceScreen(
                 )
             }
 
-            renewalStudent?.let { registeredStudent ->
-                val studentId = registeredStudent.student.id
-                StudentPackageRenewalDialog(
-                    registeredStudent = registeredStudent,
-                    studentGroups = state.studentGroups,
-                    groupSchedules = state.groupSchedules,
-                    packageTypes = state.packageTypes,
-                    currentDate = state.groupCurrentDates[registeredStudent.student.groupId] ?: state.currentDate,
-                    isSaving = renewState == RenewStudentPackageUiState.Saving(studentId),
-                    errorMessage = (renewState as? RenewStudentPackageUiState.Error)
-                        ?.takeIf { it.studentId == studentId }?.message,
-                    onRenew = { packageType, date, visits, recordAttendance, note ->
-                        onRenewStudentPackage(
-                            studentId,
-                            registeredStudent.studentPackage.id,
-                            packageType,
-                            date,
-                            visits,
-                            recordAttendance,
-                            note,
-                        )
-                    },
-                    onDismiss = {
-                        renewalStudent = null
+            renewalTarget?.let { (studentId, previousPackageId) ->
+                val registeredStudent = state.attendance.entries.firstOrNull { it.student.id == studentId }
+                if (registeredStudent == null) {
+                    LaunchedEffect(studentId) {
+                        renewalTarget = null
                         onClearRenewStudentPackageState()
-                    },
-                )
+                    }
+                } else {
+                    StudentPackageRenewalDialog(
+                        registeredStudent = registeredStudent,
+                        studentGroups = state.studentGroups,
+                        groupSchedules = state.groupSchedules,
+                        packageTypes = state.packageTypes,
+                        currentDate = state.groupCurrentDates[registeredStudent.student.groupId] ?: state.currentDate,
+                        isSaving = renewState == RenewStudentPackageUiState.Saving(studentId),
+                        errorMessage = (renewState as? RenewStudentPackageUiState.Error)
+                            ?.takeIf { it.studentId == studentId }?.message,
+                        onRenew = { packageType, date, visits, recordAttendance, note ->
+                            onRenewStudentPackage(
+                                studentId,
+                                previousPackageId,
+                                packageType,
+                                date,
+                                visits,
+                                recordAttendance,
+                                note,
+                            )
+                        },
+                        onDismiss = {
+                            renewalTarget = null
+                            onClearRenewStudentPackageState()
+                        },
+                    )
+                }
             }
 
             noteStudentId?.let { studentId ->
-                state.attendance.entries.firstOrNull { it.student.id == studentId }?.student?.let { student ->
+                val student = state.attendance.entries.firstOrNull { it.student.id == studentId }?.student
+                if (student == null) {
+                    LaunchedEffect(studentId) {
+                        noteStudentId = null
+                        onClearUpdateStudentNoteState()
+                    }
+                } else {
                     StudentNoteDialog(
                         student = student,
                         isSaving = noteState == UpdateStudentNoteUiState.Saving(studentId),
@@ -489,34 +503,47 @@ fun AttendanceScreen(
             }
 
             attendanceRemovalRequest?.let { request ->
-                AttendanceRemovalDialog(
-                    studentName = request.studentName,
-                    attendanceDate = request.attendanceDate,
-                    isSaving = removeState == RemoveStudentAttendanceUiState.Saving,
-                    errorMessage =
-                    (removeState as? RemoveStudentAttendanceUiState.Error)?.message,
-                    onConfirm = {
-                        onRemoveStudentAttendance(
-                            request.studentId,
-                            request.attendanceDate,
-                        )
-                    },
-                    onDismiss = {
+                val student = state.attendance.entries.firstOrNull { it.student.id == request.studentId }?.student
+                if (student == null) {
+                    LaunchedEffect(request.studentId, request.attendanceDate) {
                         attendanceRemovalRequest = null
                         onClearRemoveStudentAttendanceState()
-                    },
-                )
+                    }
+                } else {
+                    AttendanceRemovalDialog(
+                        studentName = student.fullName,
+                        attendanceDate = request.attendanceDate,
+                        isSaving = removeState == RemoveStudentAttendanceUiState.Saving,
+                        errorMessage =
+                        (removeState as? RemoveStudentAttendanceUiState.Error)?.message,
+                        onConfirm = {
+                            onRemoveStudentAttendance(
+                                student.id,
+                                request.attendanceDate,
+                            )
+                        },
+                        onDismiss = {
+                            attendanceRemovalRequest = null
+                            onClearRemoveStudentAttendanceState()
+                        },
+                    )
+                }
             }
 
-            deleteStudentDialog?.let { student ->
-                StudentDeletionDialog(
-                    studentName = student.fullName,
-                    onConfirm = {
-                        onDeleteStudent(student.id)
-                        deleteStudentDialog = null
-                    },
-                    onDismiss = { deleteStudentDialog = null },
-                )
+            deleteStudentId?.let { studentId ->
+                val student = state.attendance.entries.firstOrNull { it.student.id == studentId }?.student
+                if (student == null) {
+                    LaunchedEffect(studentId) { deleteStudentId = null }
+                } else {
+                    StudentDeletionDialog(
+                        studentName = student.fullName,
+                        onConfirm = {
+                            onDeleteStudent(student.id)
+                            deleteStudentId = null
+                        },
+                        onDismiss = { deleteStudentId = null },
+                    )
+                }
             }
         }
 
@@ -530,11 +557,19 @@ fun AttendanceScreen(
                     .padding(24.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = state.message,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = state.message,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    SimplioButton(onClick = onRetry) {
+                        Text("Retry")
+                    }
+                }
             }
         }
     }

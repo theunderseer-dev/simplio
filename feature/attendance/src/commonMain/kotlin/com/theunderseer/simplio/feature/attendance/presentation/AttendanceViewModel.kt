@@ -229,7 +229,7 @@ class AttendanceViewModel(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    attendanceData.value = AttendanceDataState.Error(error.message ?: "Failed to load attendance")
+                    attendanceData.value = AttendanceDataState.Error("Failed to load attendance")
                 }
             }
         }
@@ -373,7 +373,7 @@ class AttendanceViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                attendanceData.value = AttendanceDataState.Error(error.message ?: "Failed to load attendance")
+                attendanceData.value = AttendanceDataState.Error("Failed to load attendance")
             }
         }
     }
@@ -690,7 +690,7 @@ class AttendanceViewModel(
                         if (exception is ClassAttendanceFailure) {
                             getString(Res.string.class_cancelled_error)
                         } else {
-                            exception.message ?: "Failed to mark student present"
+                            "Failed to mark student present"
                         },
                     )
             }
@@ -723,12 +723,10 @@ class AttendanceViewModel(
             } catch (exception: CancellationException) {
                 removeAttendanceState.value = RemoveStudentAttendanceUiState.Idle
                 throw exception
-            } catch (exception: Exception) {
+            } catch (_: Exception) {
                 removeAttendanceState.value =
                     RemoveStudentAttendanceUiState.Error(
-                        message =
-                        exception.message
-                            ?: "Failed to remove student attendance",
+                        message = "Failed to remove student attendance",
                     )
             }
         }
@@ -758,10 +756,10 @@ class AttendanceViewModel(
             } catch (exception: CancellationException) {
                 updateStudentNoteState.value = UpdateStudentNoteUiState.Idle
                 throw exception
-            } catch (exception: Exception) {
+            } catch (_: Exception) {
                 updateStudentNoteState.value = UpdateStudentNoteUiState.Error(
                     studentId = studentId,
-                    message = exception.message ?: "Failed to save note",
+                    message = "Failed to save note",
                 )
             }
         }
@@ -773,7 +771,11 @@ class AttendanceViewModel(
         }
     }
 
+    private var isDeletingStudent = false
+
     fun deleteStudent(studentId: Int) {
+        if (isDeletingStudent) return
+        isDeletingStudent = true
         viewModelScope.launch {
             try {
                 deleteStudentUseCase(
@@ -784,11 +786,23 @@ class AttendanceViewModel(
                 loadClassHistory()
             } catch (exception: CancellationException) {
                 throw exception
-            } catch (exception: Exception) {
-                attendanceData.value =
-                    AttendanceDataState.Error(
-                        message = exception.message ?: "Failed to delete student",
-                    )
+            } catch (_: Exception) {
+                attendanceData.value = AttendanceDataState.Error("Failed to delete student")
+            } finally {
+                isDeletingStudent = false
+            }
+        }
+    }
+
+    fun retry() {
+        viewModelScope.launch {
+            try {
+                refreshAttendance()
+                loadClassHistory()
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (_: Exception) {
+                attendanceData.value = AttendanceDataState.Error("Failed to load attendance")
             }
         }
     }
@@ -889,14 +903,12 @@ class AttendanceViewModel(
                         )
                 } catch (exception: CancellationException) {
                     throw exception
-                } catch (exception: Exception) {
+                } catch (_: Exception) {
                     currentCoroutineContext().ensureActive()
 
                     classHistoryData.value =
                         ClassHistoryUiState.Error(
-                            message =
-                            exception.message
-                                ?: "Failed to load class history",
+                            message = "Failed to load class history",
                         )
                 }
             }

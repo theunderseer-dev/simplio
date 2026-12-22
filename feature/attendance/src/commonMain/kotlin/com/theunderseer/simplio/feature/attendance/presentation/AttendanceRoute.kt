@@ -53,5 +53,6 @@ fun AttendanceRoute(
         onRetryClassHistory = viewModel::retryClassHistory,
         onUpdateStudentNote = viewModel::updateStudentNote,
         onClearUpdateStudentNoteState = viewModel::clearUpdateStudentNoteState,
+        onRetry = viewModel::retry,
     )
 }

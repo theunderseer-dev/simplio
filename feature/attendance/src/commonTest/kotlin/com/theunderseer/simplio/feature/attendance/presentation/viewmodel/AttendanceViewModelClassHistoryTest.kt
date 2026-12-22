@@ -96,7 +96,7 @@ class AttendanceViewModelClassHistoryTest {
         val before = assertIs<AttendanceUiState.Content>(viewModel.uiState.value)
 
         assertEquals(
-            ClassHistoryUiState.Error(message = "History unavailable"),
+            ClassHistoryUiState.Error(message = "Failed to load class history"),
             before.classHistoryState,
         )
 
