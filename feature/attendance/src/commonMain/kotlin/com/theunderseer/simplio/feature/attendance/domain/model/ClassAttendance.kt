@@ -26,3 +26,17 @@ data class ClassAttendanceSheet(
 
 enum class ClassAttendanceProblem { UNAVAILABLE, STALE, INVALID_SELECTION, HAS_ATTENDANCE, CANCELLED }
 class ClassAttendanceFailure(val problem: ClassAttendanceProblem) : IllegalStateException()
+
+data class ClassAttendanceGroupSection(val group: StudentGroup?, val rows: List<ClassAttendanceRow>)
+
+/** Orders class rows by the main screen's [studentGroups] order, keeping any unknown group rows last. */
+fun ClassAttendanceSheet.groupSections(studentGroups: List<StudentGroup>): List<ClassAttendanceGroupSection> {
+    if (rows.isEmpty()) return emptyList()
+    val byGroup = rows.groupBy { it.student.groupId }
+    val knownIds = studentGroups.mapTo(mutableSetOf()) { it.id }
+    val ordered = studentGroups.mapNotNull { group ->
+        byGroup[group.id]?.takeIf { it.isNotEmpty() }?.let { ClassAttendanceGroupSection(group, it) }
+    }
+    val ungrouped = rows.filterNot { it.student.groupId in knownIds }
+    return if (ungrouped.isEmpty()) ordered else ordered + ClassAttendanceGroupSection(null, ungrouped)
+}

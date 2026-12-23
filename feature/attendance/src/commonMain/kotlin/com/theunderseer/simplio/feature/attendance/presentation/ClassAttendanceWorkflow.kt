@@ -30,6 +30,7 @@ internal fun ClassAttendanceWorkflow(
             callbacks.select,
             callbacks.addStudent,
             callbacks.renewStudent,
+            state.studentGroups,
         )
         return
     }
