@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,9 +24,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.theunderseer.simplio.feature.attendance.domain.model.ClassAttendanceGroupSection
 import com.theunderseer.simplio.feature.attendance.domain.model.ClassAttendanceProblem
+import com.theunderseer.simplio.feature.attendance.domain.model.ClassAttendanceRow
+import com.theunderseer.simplio.feature.attendance.domain.model.StudentGroup
+import com.theunderseer.simplio.feature.attendance.domain.model.groupSections
 import com.theunderseer.simplio.feature.attendance.resources.Res
 import com.theunderseer.simplio.feature.attendance.resources.class_add_student
 import com.theunderseer.simplio.feature.attendance.resources.class_attendance_for_student
@@ -74,6 +82,7 @@ internal fun ClassAttendanceDialog(
     onSelect: (Int, Int) -> Unit,
     onAddStudent: () -> Unit,
     onRenewStudent: (Int) -> Unit,
+    studentGroups: List<StudentGroup> = emptyList(),
 ) {
     if (state == ClassAttendanceUiState.Closed) return
     if (state !is ClassAttendanceUiState.Content) {
@@ -121,90 +130,19 @@ internal fun ClassAttendanceDialog(
                 if (state.hasIndependentChanges) {
                     Text(stringResource(Res.string.class_independent_saved), style = MaterialTheme.typography.bodySmall)
                 }
+                val sections = remember(sheet, studentGroups) { sheet.groupSections(studentGroups) }
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (sheet.rows.isEmpty()) item { Text(stringResource(Res.string.class_no_students)) }
-                    items(sheet.rows, key = { it.student.id }) { row ->
-                        val id = row.student.id
-                        val description = stringResource(Res.string.class_attendance_for_student, row.student.fullName)
-                        val count = selected[id] ?: 0
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(row.student.fullName)
-                                    val pack = row.studentPackage
-                                    if (pack != null) {
-                                        Text(
-                                            stringResource(
-                                                Res.string.class_package_progress,
-                                                pack.usedClasses - row.recordedVisitCount + count,
-                                                pack.packageType.totalClasses,
-                                            ),
-                                            style = MaterialTheme.typography.bodySmall,
-                                        )
-                                    }
-                                    if (!row.canRecord && !row.canRenew) {
-                                        Text(
-                                            stringResource(Res.string.class_package_required),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                                if (row.canRenew) {
-                                    SimplioIconButton(
-                                        painter = painterResource(Res.drawable.ic_refresh),
-                                        contentDescription = stringResource(
-                                            Res.string.class_renew_student,
-                                            row.student.fullName,
-                                        ),
-                                        onClick = { onRenewStudent(id) },
-                                        enabled = !state.isSaving,
-                                        tone = SimplioActionTone.Accent,
-                                        modifier = Modifier.testTag("class-renew-student-$id"),
-                                    )
-                                } else {
-                                    SimplioToggleIconButton(
-                                        painter = painterResource(Res.drawable.ic_check),
-                                        contentDescription = description,
-                                        checked = count > 0,
-                                        enabled = row.canRecord && !state.isSaving,
-                                        onCheckedChange = { checked ->
-                                            onSelect(id, if (checked) 1 else 0)
-                                        },
-                                        modifier = Modifier.testTag("class-attendance-student-$id").semantics {
-                                            contentDescription =
-                                                description
-                                        },
-                                    )
-                                }
-                            }
-                            if (row.canRecord && row.studentPackage?.packageType?.maxVisitsPerAttendance == 2) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    (1..2).forEach { people ->
-                                        SimplioFilterChip(
-                                            selected = count == people,
-                                            enabled = !state.isSaving && count > 0 && people <= row.maximumVisitCount,
-                                            onClick = { onSelect(id, people) },
-                                            label = {
-                                                Text(
-                                                    pluralStringResource(
-                                                        Res.plurals.class_people_count,
-                                                        people,
-                                                        people,
-                                                    ),
-                                                )
-                                            },
-                                            modifier = Modifier.testTag("class-attendance-people-$id-$people"),
-                                        )
-                                    }
-                                }
-                            }
-                            HorizontalDivider()
-                        }
-                    }
+                    classAttendanceSections(
+                        sections = sections,
+                        selected = selected,
+                        isSaving = state.isSaving,
+                        onSelect = onSelect,
+                        onRenewStudent = onRenewStudent,
+                    )
                 }
                 if (state.problem != null || state.saveFailed) {
                     Text(
@@ -272,5 +210,122 @@ internal fun ClassAttendanceDialog(
                 }
             },
         )
+    }
+}
+
+private fun LazyListScope.classAttendanceSections(
+    sections: List<ClassAttendanceGroupSection>,
+    selected: Map<Int, Int>,
+    isSaving: Boolean,
+    onSelect: (Int, Int) -> Unit,
+    onRenewStudent: (Int) -> Unit,
+) {
+    val showHeaders = sections.size > 1
+    sections.forEach { section ->
+        val group = section.group
+        if (showHeaders && group != null) {
+            item(key = "class-group-${group.id}", contentType = "class-group-header") {
+                Text(
+                    text = group.name,
+                    modifier = Modifier.padding(top = 8.dp).semantics { heading() }
+                        .testTag("class-group-header-${group.id}"),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(section.rows, key = { it.student.id }) { row ->
+            ClassAttendanceRowItem(
+                row = row,
+                count = selected[row.student.id] ?: 0,
+                isSaving = isSaving,
+                onSelect = onSelect,
+                onRenewStudent = onRenewStudent,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClassAttendanceRowItem(
+    row: ClassAttendanceRow,
+    count: Int,
+    isSaving: Boolean,
+    onSelect: (Int, Int) -> Unit,
+    onRenewStudent: (Int) -> Unit,
+) {
+    val id = row.student.id
+    val description = stringResource(Res.string.class_attendance_for_student, row.student.fullName)
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(row.student.fullName)
+                val pack = row.studentPackage
+                if (pack != null) {
+                    Text(
+                        stringResource(
+                            Res.string.class_package_progress,
+                            pack.usedClasses - row.recordedVisitCount + count,
+                            pack.packageType.totalClasses,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (!row.canRecord && !row.canRenew) {
+                    Text(
+                        stringResource(Res.string.class_package_required),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            if (row.canRenew) {
+                SimplioIconButton(
+                    painter = painterResource(Res.drawable.ic_refresh),
+                    contentDescription = stringResource(Res.string.class_renew_student, row.student.fullName),
+                    onClick = { onRenewStudent(id) },
+                    enabled = !isSaving,
+                    tone = SimplioActionTone.Accent,
+                    modifier = Modifier.testTag("class-renew-student-$id"),
+                )
+            } else {
+                SimplioToggleIconButton(
+                    painter = painterResource(Res.drawable.ic_check),
+                    contentDescription = description,
+                    checked = count > 0,
+                    enabled = row.canRecord && !isSaving,
+                    onCheckedChange = { checked -> onSelect(id, if (checked) 1 else 0) },
+                    modifier = Modifier.testTag("class-attendance-student-$id").semantics {
+                        contentDescription = description
+                    },
+                )
+            }
+        }
+        if (row.canRecord && row.studentPackage?.packageType?.maxVisitsPerAttendance == 2) {
+            ClassAttendanceDuoChips(id, count, row.maximumVisitCount, isSaving, onSelect)
+        }
+        HorizontalDivider()
+    }
+}
+
+@Composable
+private fun ClassAttendanceDuoChips(
+    studentId: Int,
+    count: Int,
+    maximumVisitCount: Int,
+    isSaving: Boolean,
+    onSelect: (Int, Int) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        (1..2).forEach { people ->
+            SimplioFilterChip(
+                selected = count == people,
+                enabled = !isSaving && count > 0 && people <= maximumVisitCount,
+                onClick = { onSelect(studentId, people) },
+                label = { Text(pluralStringResource(Res.plurals.class_people_count, people, people)) },
+                modifier = Modifier.testTag("class-attendance-people-$studentId-$people"),
+            )
+        }
     }
 }
