@@ -1,10 +1,10 @@
-package com.theunderseer.simplio.notifications
+package com.theunderseer.simplio.feature.attendance.reminders
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-internal class ReminderActivationQueue {
+class ReminderActivationQueue {
     private val queue = MutableStateFlow<List<ClassNotificationIdentity>>(emptyList())
     val pending = queue.asStateFlow()
 

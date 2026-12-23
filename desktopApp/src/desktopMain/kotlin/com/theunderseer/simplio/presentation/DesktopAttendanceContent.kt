@@ -30,8 +30,8 @@ import com.theunderseer.simplio.di.DesktopAttendanceSession
 import com.theunderseer.simplio.feature.attendance.data.local.database.AttendanceDatabase
 import com.theunderseer.simplio.feature.attendance.presentation.AttendanceRoute
 import com.theunderseer.simplio.feature.attendance.presentation.sync.AttendanceSyncNotice
-import com.theunderseer.simplio.notifications.DesktopAttendanceReminders
-import com.theunderseer.simplio.notifications.reminderAccount
+import com.theunderseer.simplio.feature.attendance.reminders.AttendanceRemindersCoordinator
+import com.theunderseer.simplio.feature.attendance.reminders.reminderAccount
 import com.theunderseer.simplio.shared.firebase.FirestoreRestClient
 import com.theunderseer.simplio.shared.presentation.components.SimplioTextButton
 import kotlinx.coroutines.CancellationException
@@ -49,7 +49,7 @@ internal fun DesktopAttendanceContent(
     databases: DesktopDatabaseManager,
     onCopyAttendance: (String) -> Unit,
     uploadClient: FirestoreRestClient? = null,
-    reminders: DesktopAttendanceReminders? = null,
+    reminders: AttendanceRemindersCoordinator? = null,
     onSignOut: (suspend () -> Unit)? = null,
 ) {
     require(uploadClient == null || uploadClient.userId == userId)
@@ -118,7 +118,7 @@ private fun AttendanceSessionContent(
     path: Path,
     onCopyAttendance: (String) -> Unit,
     uploadClient: FirestoreRestClient?,
-    reminders: DesktopAttendanceReminders?,
+    reminders: AttendanceRemindersCoordinator?,
     userId: String?,
     onSignOut: (suspend () -> Unit)?,
 ) {

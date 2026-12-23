@@ -1,4 +1,4 @@
-package com.theunderseer.simplio.notifications
+package com.theunderseer.simplio.feature.attendance.reminders
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

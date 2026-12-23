@@ -21,9 +21,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.theunderseer.simplio.database.DesktopDatabaseManager
 import com.theunderseer.simplio.di.desktopFirebaseModule
-import com.theunderseer.simplio.notifications.DesktopAttendanceReminders
+import com.theunderseer.simplio.feature.attendance.reminders.AttendanceRemindersCoordinator
+import com.theunderseer.simplio.feature.attendance.reminders.reminderAccount
+import com.theunderseer.simplio.notifications.LocalReminderPreferences
 import com.theunderseer.simplio.notifications.MacClassNotificationCenter
-import com.theunderseer.simplio.notifications.reminderAccount
 import com.theunderseer.simplio.presentation.DesktopAttendanceContent
 import com.theunderseer.simplio.shared.firebase.FirestoreAccessChecker
 import com.theunderseer.simplio.shared.firebase.FirestoreRestClient
@@ -34,12 +35,15 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.datetime.toJavaLocalDate
 import org.koin.core.KoinApplication
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import java.awt.Frame
 import java.awt.GraphicsEnvironment
 import java.awt.datatransfer.StringSelection
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 fun main(appArgs: Array<String>) {
     val isLocalMode = "--local" in appArgs
@@ -49,7 +53,16 @@ fun main(appArgs: Array<String>) {
     if (reminderDiagnostics) {
         System.err.println("[reminders] native center ready=${notificationCenter != null}")
     }
-    val reminders = notificationCenter?.let { DesktopAttendanceReminders(it, reminderDiagnostics) }
+    val reminders = notificationCenter?.let {
+        val dateFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)
+        AttendanceRemindersCoordinator(
+            center = it,
+            preferences = LocalReminderPreferences(),
+            diagnostics = reminderDiagnostics,
+            formatDate = { date -> date.toJavaLocalDate().format(dateFormatter) },
+            log = System.err::println,
+        )
+    }
 
     DesktopDatabaseManager.open().use { databases ->
         val firebase = if (isLocalMode) null else koinApplication { modules(desktopFirebaseModule()) }
@@ -102,7 +115,7 @@ fun main(appArgs: Array<String>) {
 private fun DesktopApp(
     databases: DesktopDatabaseManager,
     firebase: KoinApplication?,
-    reminders: DesktopAttendanceReminders?,
+    reminders: AttendanceRemindersCoordinator?,
 ) {
     val clipboard = LocalClipboard.current
     val coroutineScope = rememberCoroutineScope()

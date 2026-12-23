@@ -148,4 +148,6 @@
     <string name="package_delete_title">Delete package?</string>
     <string name="package_delete_confirmation">Remove “%1$s” from registration and renewal. Existing purchases and attendance history will be kept.</string>
     <string name="package_delete_failed">Couldn’t delete the package. Try again.</string>
+    <string name="attendance_reminder_title">Track attendance</string>
+    <string name="attendance_reminder_body">%1$s · %2$s</string>
 </resources>

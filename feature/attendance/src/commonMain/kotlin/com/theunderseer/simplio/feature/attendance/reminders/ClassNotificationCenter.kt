@@ -1,15 +1,15 @@
-package com.theunderseer.simplio.notifications
+package com.theunderseer.simplio.feature.attendance.reminders
 
 import kotlinx.coroutines.flow.Flow
 
-internal enum class NotificationAuthorization { NOT_DETERMINED, DENIED, ALLOWED, ERROR }
+enum class NotificationAuthorization { NOT_DETERMINED, DENIED, ALLOWED, ERROR }
 
-internal sealed interface ClassNotificationEvent {
+sealed interface ClassNotificationEvent {
     data object Refresh : ClassNotificationEvent
     data class Observed(val id: String, val open: Boolean) : ClassNotificationEvent
 }
 
-internal interface ClassNotificationCenter {
+interface ClassNotificationCenter {
     val events: Flow<ClassNotificationEvent>
     suspend fun authorization(): NotificationAuthorization
     suspend fun requestAuthorization(): NotificationAuthorization
