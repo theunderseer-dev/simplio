@@ -1,19 +1,22 @@
-package com.theunderseer.simplio.notifications
+package com.theunderseer.simplio.feature.attendance.reminders
 
-import com.theunderseer.simplio.feature.attendance.data.local.database.createAttendanceDatabase
+import com.theunderseer.simplio.feature.attendance.fixtures.testSyncDatabase
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
-class DesktopAttendanceRemindersTest {
+@OptIn(ExperimentalCoroutinesApi::class)
+class AttendanceRemindersCoordinatorTest {
     @Test
     fun `authorization error marks settings as failed without throwing or clearing`() = runTest {
         val account = "0".repeat(64)
@@ -31,9 +34,12 @@ class DesktopAttendanceRemindersTest {
             }
             override suspend fun add(notification: ClassNotification, immediately: Boolean) = Unit
         }
-        val directory = Files.createTempDirectory("reminders-test-")
-        val database = createAttendanceDatabase(directory.resolve("simplio.db").toString())
-        val reminders = DesktopAttendanceReminders(center, diagnostics = false)
+        val database = testSyncDatabase()
+        val reminders = AttendanceRemindersCoordinator(
+            center = center,
+            preferences = InMemoryReminderPreferences(),
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
 
         val job = launch { reminders.runForAccount(account, database) }
         try {
@@ -47,12 +53,11 @@ class DesktopAttendanceRemindersTest {
         } finally {
             job.cancel()
             database.close()
-            directory.toFile().deleteRecursively()
         }
     }
 
     @Test
-    fun signOutIsNotBlockedByPendingAuthorizationPromptAndIgnoresLateGrant() = runTest {
+    fun `sign out completes while authorization prompt is pending and ignores late grant`() = runTest {
         val account = "1".repeat(64)
         val permissionGate = CompletableDeferred<NotificationAuthorization>()
         val center = object : ClassNotificationCenter {
@@ -64,9 +69,12 @@ class DesktopAttendanceRemindersTest {
             override suspend fun remove(pending: Set<String>, delivered: Set<String>) = Unit
             override suspend fun add(notification: ClassNotification, immediately: Boolean) = Unit
         }
-        val directory = Files.createTempDirectory("reminders-signout-test-")
-        val database = createAttendanceDatabase(directory.resolve("simplio.db").toString())
-        val reminders = DesktopAttendanceReminders(center, diagnostics = false)
+        val database = testSyncDatabase()
+        val reminders = AttendanceRemindersCoordinator(
+            center = center,
+            preferences = InMemoryReminderPreferences(),
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
 
         val accountJob = launch { reminders.runForAccount(account, database) }
         try {
@@ -81,7 +89,27 @@ class DesktopAttendanceRemindersTest {
         } finally {
             accountJob.cancel()
             database.close()
-            directory.toFile().deleteRecursively()
+        }
+    }
+
+    private class InMemoryReminderPreferences : ReminderPreferencesStore {
+        private val enabled = mutableMapOf<String, Instant>()
+        private val receipts = mutableMapOf<String, MutableMap<String, Instant>>()
+
+        override fun enabledSince(account: String): Instant? = enabled[account]
+
+        override fun setEnabledSince(account: String, instant: Instant?) {
+            if (instant == null) enabled.remove(account) else enabled[account] = instant
+        }
+
+        override fun acknowledged(account: String, candidates: Set<String>, since: Instant): Set<String> {
+            val entries = receipts[account] ?: return emptySet()
+            return candidates.filterTo(mutableSetOf()) { (entries[it] ?: Instant.DISTANT_PAST) >= since }
+        }
+
+        override fun remember(account: String, ids: Set<String>, now: Instant) {
+            val entries = receipts.getOrPut(account) { mutableMapOf() }
+            ids.forEach { entries[it] = now }
         }
     }
 }

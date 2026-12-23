@@ -24,13 +24,13 @@ import com.theunderseer.simplio.desktop.resources.attendance_reminders
 import com.theunderseer.simplio.desktop.resources.attendance_reminders_failed
 import com.theunderseer.simplio.desktop.resources.attendance_reminders_permission
 import com.theunderseer.simplio.desktop.resources.attendance_reminders_retry
-import com.theunderseer.simplio.notifications.DesktopAttendanceReminders
+import com.theunderseer.simplio.feature.attendance.reminders.AttendanceRemindersCoordinator
 import com.theunderseer.simplio.shared.presentation.components.SimplioTextButton
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AttendanceReminderControls(
-    reminders: DesktopAttendanceReminders,
+    reminders: AttendanceRemindersCoordinator,
     account: String,
     updating: Boolean,
     onEnabledChange: (Boolean) -> Unit,

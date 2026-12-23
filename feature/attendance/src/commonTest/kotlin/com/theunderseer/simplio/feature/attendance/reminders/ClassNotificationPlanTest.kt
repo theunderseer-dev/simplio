@@ -1,5 +1,6 @@
-package com.theunderseer.simplio.notifications
+package com.theunderseer.simplio.feature.attendance.reminders
 
+import com.theunderseer.simplio.shared.crypto.sha256Hex
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -81,7 +82,7 @@ class ClassNotificationPlanTest {
         val overdue = notification("overdue", now - 10.seconds)
         val delivered = notification("delivered", now - 20.seconds)
         val candidates = listOf(upcoming, overdue, delivered)
-        val pending = candidates.associate { it.id to sha256("${it.endsAt}\n${it.title}\n${it.body}") }
+        val pending = candidates.associate { it.id to sha256Hex("${it.endsAt}\n${it.title}\n${it.body}") }
 
         val plan = planClassNotifications(candidates, pending, setOf(delivered.id), emptySet(), now)
 
@@ -104,7 +105,7 @@ class ClassNotificationPlanTest {
     private fun notification(id: String, endsAt: Instant = now) = ClassNotification(
         id = id,
         title = "Track attendance",
-        body = "Weekly schedule",
+        body = "2026-11-06 · Weekly schedule",
         endsAt = endsAt,
     )
 }

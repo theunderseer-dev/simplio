@@ -1,23 +1,25 @@
-package com.theunderseer.simplio.notifications
+package com.theunderseer.simplio.feature.attendance.reminders
 
+import com.theunderseer.simplio.shared.crypto.sha256Hex
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-internal val wakeDeliveryGrace = 30.seconds
+val wakeDeliveryGrace = 30.seconds
 private const val SOUND_REVISION_PREFIX = "sound:"
+private const val MAX_UPCOMING_NOTIFICATIONS = 48
 
-internal data class ClassNotification(val id: String, val title: String, val body: String, val endsAt: Instant) {
-    val revision: String = SOUND_REVISION_PREFIX + sha256("$endsAt\n$title\n$body")
+data class ClassNotification(val id: String, val title: String, val body: String, val endsAt: Instant) {
+    val revision: String = SOUND_REVISION_PREFIX + sha256Hex("$endsAt\n$title\n$body")
 }
 
-internal data class ClassNotificationPlan(
+data class ClassNotificationPlan(
     val removePending: Set<String>,
     val removeDelivered: Set<String>,
     val schedule: List<ClassNotification>,
     val catchUp: List<ClassNotification>,
 )
 
-internal fun planClassNotifications(
+fun planClassNotifications(
     candidates: List<ClassNotification>,
     pending: Map<String, String>,
     delivered: Set<String>,
@@ -27,7 +29,7 @@ internal fun planClassNotifications(
     val eligible = candidates.associateBy { it.id }
     val notified = delivered + acknowledged
     val ordered = eligible.values.sortedWith(compareBy<ClassNotification> { it.endsAt }.thenBy { it.id })
-    val upcoming = ordered.filter { it.endsAt > now && it.id !in notified }.take(48)
+    val upcoming = ordered.filter { it.endsAt > now && it.id !in notified }.take(MAX_UPCOMING_NOTIFICATIONS)
     // An overdue request can still be in the OS queue during wake. Let the system finish delivering it.
     val overdue = ordered.filter { it.endsAt <= now && it.id !in notified }
     val keep = (upcoming + overdue).mapTo(mutableSetOf()) { it.id }
