@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
 import com.theunderseer.simplio.feature.attendance.presentation.IosAttendanceHome
+import com.theunderseer.simplio.feature.attendance.reminders.AttendanceRemindersCoordinator
+import com.theunderseer.simplio.feature.attendance.reminders.reminderAccount
 import com.theunderseer.simplio.shared.firebase.FirebaseConfig
 import com.theunderseer.simplio.shared.firebase.FirestoreAccessChecker
 import com.theunderseer.simplio.shared.firebase.FirestoreRestClient
@@ -41,16 +43,34 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+import platform.Foundation.NSDate
+import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSDateFormatterFullStyle
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSTimeZone
+import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.Foundation.timeZoneForSecondsFromGMT
 import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIApplicationProtectedDataDidBecomeAvailable
 import platform.UIKit.UIViewController
+import kotlin.time.Instant
 
-fun makeAppController(apiKey: String, projectId: String, databasePath: (String, String) -> String?): UIViewController =
-    ComposeUIViewController {
+private const val SECONDS_PER_DAY = 86_400L
+
+fun makeAppController(apiKey: String, projectId: String, databasePath: (String, String) -> String?): UIViewController {
+    val notificationCenter = IosClassNotificationCenter.open()
+    val reminders = AttendanceRemindersCoordinator(
+        center = notificationCenter,
+        preferences = IosReminderPreferencesStore(),
+        formatDate = ::formatReminderDate,
+    )
+    return ComposeUIViewController {
         SimplioTheme {
             Surface(Modifier.fillMaxSize()) {
                 if (apiKey.isBlank() || projectId.isBlank()) {
@@ -61,15 +81,20 @@ fun makeAppController(apiKey: String, projectId: String, databasePath: (String, 
                         Text("Set the Firebase project ID and API key in Firebase.local.xcconfig to sign in.")
                     }
                 } else {
-                    SignedInAttendance(FirebaseConfig(apiKey, projectId), databasePath)
+                    SignedInAttendance(FirebaseConfig(apiKey, projectId), reminders, databasePath)
                 }
             }
         }
     }
+}
 
 @Suppress("FunctionNaming") // Compose UI functions use PascalCase.
 @Composable
-private fun SignedInAttendance(config: FirebaseConfig, databasePath: (String, String) -> String?) {
+private fun SignedInAttendance(
+    config: FirebaseConfig,
+    reminders: AttendanceRemindersCoordinator,
+    databasePath: (String, String) -> String?,
+) {
     val http = remember(config) { createFirebaseHttpClient() }
     DisposableEffect(http) { onDispose { http.close() } }
     val auth = remember(http, config) { FirebaseAuthClient(http, config) }
@@ -78,6 +103,19 @@ private fun SignedInAttendance(config: FirebaseConfig, databasePath: (String, St
     }
     val access = remember(http, config, sessions) { FirestoreAccessChecker(http, config, sessions) }
     val keychainAvailability = remember { keychainAvailabilityEvents() }
+
+    LaunchedEffect(reminders) {
+        reminders.observeNativeEvents()
+    }
+    LaunchedEffect(sessions, reminders) {
+        var previous: String? = null
+        sessions.session.map { it?.userId }.distinctUntilChanged().collect { current ->
+            previous?.takeIf { it != current }?.let {
+                reminders.accountSignedOut(reminderAccount(it))
+            }
+            previous = current
+        }
+    }
 
     FirebaseSignInGate(
         sessions,
@@ -92,6 +130,7 @@ private fun SignedInAttendance(config: FirebaseConfig, databasePath: (String, St
                 http = http,
                 config = config,
                 sessions = sessions,
+                reminders = reminders,
                 databasePath = databasePath,
             )
         }
@@ -105,9 +144,12 @@ private fun AccountAttendanceHost(
     http: HttpClient,
     config: FirebaseConfig,
     sessions: FirebaseSessionManager,
+    reminders: AttendanceRemindersCoordinator,
     databasePath: (String, String) -> String?,
 ) {
     val scope = rememberCoroutineScope()
+    val account = remember(userId) { reminderAccount(userId) }
+    var updatingReminders by remember(account) { mutableStateOf(false) }
     var signingOut by remember { mutableStateOf(false) }
     var signOutFailed by remember { mutableStateOf(false) }
     val client = remember(userId, sessions) {
@@ -120,15 +162,12 @@ private fun AccountAttendanceHost(
     LaunchedEffect(client, attempt) {
         loadFailed = false
         activeSession = null
-        openAttendanceSession(
-            projectId = config.projectId,
-            userId = userId,
-            client = client,
-            databasePath = databasePath,
-            onOpened = { activeSession = it },
-            onFailed = { loadFailed = true },
-            onClosed = { activeSession = null },
-        )
+        openAttendanceSession(config.projectId, userId, client, databasePath, { activeSession = it }, {
+            loadFailed = true
+        }) { activeSession = null }
+    }
+    LaunchedEffect(activeSession, reminders, account) {
+        activeSession?.let { reminders.runForAccount(account, it.database) }
     }
 
     IosAttendanceHome(
@@ -151,10 +190,31 @@ private fun AccountAttendanceHost(
                 }
             }
         },
+        additionalOptions = { _ ->
+            IosAttendanceReminderControls(reminders, account, updatingReminders) { enabled ->
+                updatingReminders = true
+                scope.launch {
+                    try {
+                        reminders.setEnabled(account, enabled)
+                    } finally {
+                        updatingReminders = false
+                    }
+                }
+            }
+        },
     )
     if (signOutFailed) {
         SignOutFailedDialog(onDismiss = { signOutFailed = false })
     }
+}
+
+private fun formatReminderDate(date: LocalDate): String {
+    val formatter = NSDateFormatter().apply {
+        dateStyle = NSDateFormatterFullStyle
+        timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+    }
+    val epochSeconds = Instant.fromEpochSeconds(date.toEpochDays() * SECONDS_PER_DAY).epochSeconds
+    return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochSeconds.toDouble()))
 }
 
 private suspend fun openAttendanceSession(
