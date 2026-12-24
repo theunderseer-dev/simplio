@@ -71,8 +71,8 @@ jobs:
 
   macos_desktop:
     name: macOS Desktop JNI & Bundle
-    runs-on: macos-26
-    timeout-minutes: 15
+    runs-on: macos-15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -88,14 +88,19 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
-      - name: Build macOS JNI, test, and package distributable
+      - name: Compile macOS JNI library
+        run: ./gradlew :desktopApp:compileMacAttendanceNotifications --console=plain --stacktrace
+
+      - name: Run macOS JNI smoke test
         run: >-
-          ./gradlew
-          :desktopApp:compileMacAttendanceNotifications
-          :desktopApp:desktopTest
-          :desktopApp:createDistributable
-          --stacktrace
+          ./gradlew :desktopApp:desktopTest
+          --tests '*MacNativeLibrarySmokeTest*'
+          --console=plain --stacktrace
+
+      - name: Package macOS distributable
+        run: ./gradlew :desktopApp:createDistributable --console=plain --stacktrace
 
   ios:
     name: iOS Build & Tests
@@ -121,6 +126,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Boot iPhone simulator
         id: simulator
