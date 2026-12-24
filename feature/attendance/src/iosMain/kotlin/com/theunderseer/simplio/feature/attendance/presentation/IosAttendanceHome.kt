@@ -35,6 +35,7 @@ fun IosAttendanceHome(
     loadFailed: Boolean,
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
+    additionalOptions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
     val now by remember { attendanceClockTicks(Clock.System) }.collectAsState(initial = Clock.System.now())
     var state by remember(database, loadFailed) {
@@ -76,6 +77,7 @@ fun IosAttendanceHome(
         syncNotice = { if (current != null) AttendanceSyncNotice(current.sync) },
         isRefreshing = showRoster && syncStatus == AttendanceSyncStatus.Syncing,
         onUpdateStudentNote = current?.updateNote,
+        additionalOptions = additionalOptions,
     )
 }
 

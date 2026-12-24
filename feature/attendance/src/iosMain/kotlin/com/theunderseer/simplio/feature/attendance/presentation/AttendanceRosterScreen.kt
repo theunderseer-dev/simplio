@@ -85,6 +85,7 @@ internal fun AttendanceRosterScreen(
     syncNotice: @Composable () -> Unit = {},
     isRefreshing: Boolean = false,
     onUpdateStudentNote: (suspend (Int, String) -> String?)? = null,
+    additionalOptions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
     var selectedStudentId by remember { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
@@ -102,6 +103,7 @@ internal fun AttendanceRosterScreen(
             onDeleteStudent = onDeleteStudent,
             syncNotice = syncNotice,
             isRefreshing = isRefreshing,
+            additionalOptions = additionalOptions,
         )
     } else {
         val roster = (state as? AttendanceRosterState.Content)?.roster
@@ -128,6 +130,7 @@ private fun AttendanceRosterList(
     onDeleteStudent: (suspend (Int) -> String?)?,
     syncNotice: @Composable () -> Unit,
     isRefreshing: Boolean,
+    additionalOptions: (@Composable (dismiss: () -> Unit) -> Unit)?,
 ) {
     var dialogStudentId by remember { mutableStateOf<Int?>(null) }
     val snackbarHost = remember { SnackbarHostState() }
@@ -146,6 +149,7 @@ private fun AttendanceRosterList(
             hideSemantics = showQuickActions,
             onRefresh = refresh.takeIf { state != AttendanceRosterState.Loading && !isRefreshing },
             onSignOut = onSignOut,
+            additionalOptions = additionalOptions,
         ) {
             syncNotice()
             AttendanceRosterContent(
@@ -221,6 +225,7 @@ private fun AttendanceRosterFrame(
     hideSemantics: Boolean,
     onRefresh: (() -> Unit)?,
     onSignOut: () -> Unit,
+    additionalOptions: (@Composable (dismiss: () -> Unit) -> Unit)?,
     content: @Composable () -> Unit,
 ) {
     val contentSemantics = if (hideSemantics) Modifier.clearAndSetSemantics {} else Modifier
@@ -229,7 +234,7 @@ private fun AttendanceRosterFrame(
             .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
             .then(contentSemantics),
     ) {
-        AttendanceRosterHeader(onRefresh, onSignOut)
+        AttendanceRosterHeader(onRefresh, onSignOut, additionalOptions)
         HorizontalDivider()
         content()
     }
@@ -237,7 +242,11 @@ private fun AttendanceRosterFrame(
 
 @Suppress("FunctionNaming")
 @Composable
-private fun AttendanceRosterHeader(onRefresh: (() -> Unit)?, onSignOut: () -> Unit) {
+private fun AttendanceRosterHeader(
+    onRefresh: (() -> Unit)?,
+    onSignOut: () -> Unit,
+    additionalOptions: (@Composable (dismiss: () -> Unit) -> Unit)?,
+) {
     val refreshLabel = stringResource(Res.string.roster_refresh)
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -258,13 +267,16 @@ private fun AttendanceRosterHeader(onRefresh: (() -> Unit)?, onSignOut: () -> Un
             },
             style = MaterialTheme.typography.headlineSmall,
         )
-        AttendanceRosterOptions(onSignOut)
+        AttendanceRosterOptions(onSignOut, additionalOptions)
     }
 }
 
 @Suppress("FunctionNaming")
 @Composable
-private fun AttendanceRosterOptions(onSignOut: () -> Unit) {
+private fun AttendanceRosterOptions(
+    onSignOut: () -> Unit,
+    additionalOptions: (@Composable (dismiss: () -> Unit) -> Unit)?,
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         SimplioIconButton(
@@ -274,6 +286,7 @@ private fun AttendanceRosterOptions(onSignOut: () -> Unit) {
             modifier = Modifier.rotate(HORIZONTAL_ELLIPSIS_ROTATION),
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            additionalOptions?.invoke { expanded = false }
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.roster_sign_out)) },
                 onClick = {
