@@ -11,6 +11,7 @@ import com.theunderseer.simplio.feature.attendance.data.local.database.Attendanc
 import com.theunderseer.simplio.feature.attendance.data.local.repository.RoomAttendanceRoster
 import com.theunderseer.simplio.feature.attendance.data.sync.AttendanceSyncCoordinator
 import com.theunderseer.simplio.feature.attendance.data.sync.AttendanceSyncStatus
+import com.theunderseer.simplio.feature.attendance.domain.usecase.ClassStudentActionsUseCase
 import com.theunderseer.simplio.feature.attendance.domain.usecase.UpdateStudentNoteUseCase
 import com.theunderseer.simplio.feature.attendance.presentation.sync.AttendanceSyncNotice
 import com.theunderseer.simplio.feature.attendance.resources.Res
@@ -35,6 +36,8 @@ fun IosAttendanceHome(
     loadFailed: Boolean,
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
+    reminderSessionId: String? = null,
+    onReminderHandled: () -> Unit = {},
     additionalOptions: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
     val now by remember { attendanceClockTicks(Clock.System) }.collectAsState(initial = Clock.System.now())
@@ -64,6 +67,16 @@ fun IosAttendanceHome(
     LaunchedEffect(database, loadFailed, showRoster) {
         if (showRoster) rosterShown = true
     }
+    val classAttendanceState = current?.classAttendance?.state?.collectAsState()?.value
+        ?: ClassAttendanceUiState.Closed
+    LaunchedEffect(current, reminderSessionId) {
+        if (current != null &&
+            reminderSessionId != null &&
+            current.classAttendance.openFromReminder(reminderSessionId)
+        ) {
+            onReminderHandled()
+        }
+    }
     AttendanceRosterScreen(
         state = screenState,
         now = now,
@@ -79,6 +92,10 @@ fun IosAttendanceHome(
         onUpdateStudentNote = current?.updateNote,
         additionalOptions = additionalOptions,
     )
+    val roster = (screenState as? AttendanceRosterState.Content)?.roster
+    if (current != null && roster != null && classAttendanceState != ClassAttendanceUiState.Closed) {
+        IosClassAttendanceScreen(classAttendanceState, roster, current.classAttendance)
+    }
 }
 
 private fun resolveRosterScreenState(
@@ -135,6 +152,7 @@ private class IosRosterSession(
     val creation: IosAttendanceCreation,
     val deleteStudent: suspend (Int) -> String?,
     val updateNote: suspend (Int, String) -> String?,
+    val classAttendance: IosClassAttendanceController,
 )
 
 private suspend fun runRosterSession(
@@ -155,6 +173,8 @@ private suspend fun runRosterSession(
         )
         val creation = iosAttendanceCreation(dependencies.get(), dependencies.get(), dependencies.get())
         val updateNote = dependencies.get<UpdateStudentNoteUseCase>()
+        val actions = dependencies.get<ClassStudentActionsUseCase>()
+        val classAttendance = IosClassAttendanceController(dependencies.get(), actions::renew, this)
         launch(start = CoroutineStart.UNDISPATCHED) { sync.run() }
         onOpen(
             IosRosterSession(
@@ -163,6 +183,7 @@ private suspend fun runRosterSession(
                 creation = creation,
                 deleteStudent = { studentId -> async { edits.delete(studentId) }.await() },
                 updateNote = { studentId, note -> async { saveNote(updateNote, studentId, note) }.await() },
+                classAttendance = classAttendance,
             ),
         )
         roster.observe().collect { onState(AttendanceRosterState.Content(it)) }

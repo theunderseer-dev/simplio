@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -149,7 +150,6 @@ private fun AccountAttendanceHost(
 ) {
     val scope = rememberCoroutineScope()
     val account = remember(userId) { reminderAccount(userId) }
-    var updatingReminders by remember(account) { mutableStateOf(false) }
     var signingOut by remember { mutableStateOf(false) }
     var signOutFailed by remember { mutableStateOf(false) }
     val client = remember(userId, sessions) {
@@ -169,6 +169,8 @@ private fun AccountAttendanceHost(
     LaunchedEffect(activeSession, reminders, account) {
         activeSession?.let { reminders.runForAccount(account, it.database) }
     }
+    val activations by reminders.activations.collectAsState()
+    val pendingReminder = activations.firstOrNull { it.account == account }
 
     IosAttendanceHome(
         database = activeSession?.database,
@@ -190,18 +192,9 @@ private fun AccountAttendanceHost(
                 }
             }
         },
-        additionalOptions = { _ ->
-            IosAttendanceReminderControls(reminders, account, updatingReminders) { enabled ->
-                updatingReminders = true
-                scope.launch {
-                    try {
-                        reminders.setEnabled(account, enabled)
-                    } finally {
-                        updatingReminders = false
-                    }
-                }
-            }
-        },
+        reminderSessionId = pendingReminder?.sessionId,
+        onReminderHandled = { pendingReminder?.let(reminders::acknowledge) },
+        additionalOptions = { IosReminderMenuOption(reminders, account) },
     )
     if (signOutFailed) {
         SignOutFailedDialog(onDismiss = { signOutFailed = false })
@@ -215,6 +208,26 @@ private fun formatReminderDate(date: LocalDate): String {
     }
     val epochSeconds = Instant.fromEpochSeconds(date.toEpochDays() * SECONDS_PER_DAY).epochSeconds
     return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochSeconds.toDouble()))
+}
+
+@Suppress("FunctionNaming") // Compose UI functions use PascalCase.
+@Composable
+private fun IosReminderMenuOption(
+    reminders: AttendanceRemindersCoordinator,
+    account: String,
+) {
+    val scope = rememberCoroutineScope()
+    var updating by remember(account) { mutableStateOf(false) }
+    IosAttendanceReminderControls(reminders, account, updating) { enabled ->
+        updating = true
+        scope.launch {
+            try {
+                reminders.setEnabled(account, enabled)
+            } finally {
+                updating = false
+            }
+        }
+    }
 }
 
 private suspend fun openAttendanceSession(
