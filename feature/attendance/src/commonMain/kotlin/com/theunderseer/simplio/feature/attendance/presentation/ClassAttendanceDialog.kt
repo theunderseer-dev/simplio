@@ -213,7 +213,7 @@ internal fun ClassAttendanceDialog(
     }
 }
 
-private fun LazyListScope.classAttendanceSections(
+internal fun LazyListScope.classAttendanceSections(
     sections: List<ClassAttendanceGroupSection>,
     selected: Map<Int, Int>,
     isSaving: Boolean,

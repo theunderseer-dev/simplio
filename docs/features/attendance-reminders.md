@@ -60,9 +60,7 @@ unavailable opens a message instead. If the app was quit while another
 device changed attendance, an already queued alert may appear before the
 change is synchronized to this Mac.
 
-The native adapter is in `desktopApp`. iPhone delivery and a notification
-action for cancelling a class are separate features. Firestore sync continues
-to run only while the relevant app session is active.
+The native adapter for macOS is in `desktopApp`, and the iOS adapter (`UNUserNotificationCenter` + `NSUserDefaults`) is in `iosApp`. Both share the planner, identity, activation queue, and coordinator in `:feature:attendance` (`commonMain`). Notification bodies show the date first (`<Date> · <Schedule name>`). Tapping an iOS reminder opens the full-screen class attendance tracker (`IosClassAttendanceScreen`) with group headers, repeat-tap toggle / Duo selection, package renewal, **Track later** (with discard confirmation), and **Save** (confirming cancellation when no students are marked). Firestore sync continues to run only while the relevant app session is active; instant removal on a terminated iPhone requires a future server push trigger.
 
 ## macOS verification
 

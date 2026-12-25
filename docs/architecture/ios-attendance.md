@@ -62,7 +62,13 @@ The keyboard changes the layout of the active form while the underlying roster s
 
 Pull down from the top of Attendance to request a sync. The indicator appears below the
 title while sync is running, and VoiceOver offers Refresh as an action on the title.
-Sign out is in the More options menu. The shared coordinator checks the Firestore head at
+Sign out and **Attendance reminders** are in the More options menu. Turning reminders on
+requests `UNUserNotificationCenter` authorization for alerts and sounds, schedules local
+date-first notifications for eligible classes, and clears pending and delivered requests
+on sign-out or after cross-device sync updates Room. Tapping a reminder opens the shared
+class attendance sheet full screen with group sections, toggle and Duo counts, package
+renewal, **Track later** (with discard confirmation when edited), and **Save** (confirming
+cancellation when no students are marked). The shared coordinator checks the Firestore head at
 sign-in, on refresh, and while the device is idle. It uses the same bounded snapshot import
 and durable outbox as Desktop. A save checks the reviewed purchase in a Room transaction.
 The use case updates the visit or purchase and journal
