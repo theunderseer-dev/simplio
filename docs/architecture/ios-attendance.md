@@ -65,7 +65,9 @@ title while sync is running, and VoiceOver offers Refresh as an action on the ti
 Sign out and **Attendance reminders** are in the More options menu. Turning reminders on
 requests `UNUserNotificationCenter` authorization for alerts and sounds, schedules local
 date-first notifications for eligible classes, and clears pending and delivered requests
-on sign-out or after cross-device sync updates Room. Tapping a reminder opens the shared
+on sign-out or after cross-device sync updates Room. `AppDelegate` installs the notification
+center delegate during launch so cold-start taps are queued, and debug builds emit reminder
+diagnostics to the Xcode console via `NSLog`. Tapping a reminder opens the shared
 class attendance sheet full screen with group sections, toggle and Duo counts, package
 renewal, **Track later** (with discard confirmation when edited), and **Save** (confirming
 cancellation when no students are marked). The shared coordinator checks the Firestore head at

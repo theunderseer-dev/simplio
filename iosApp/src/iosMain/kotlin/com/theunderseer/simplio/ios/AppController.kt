@@ -37,6 +37,7 @@ import com.theunderseer.simplio.shared.firebase.presentation.FirebaseSignInGate
 import com.theunderseer.simplio.shared.presentation.theme.SimplioTheme
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.awaitCancellation
@@ -52,6 +53,7 @@ import kotlinx.datetime.LocalDate
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterFullStyle
+import platform.Foundation.NSLog
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSTimeZone
@@ -64,12 +66,24 @@ import kotlin.time.Instant
 
 private const val SECONDS_PER_DAY = 86_400L
 
-fun makeAppController(apiKey: String, projectId: String, databasePath: (String, String) -> String?): UIViewController {
+/** Call from AppDelegate didFinishLaunchingWithOptions so cold-start taps reach the delegate. */
+fun installNotificationCenter() {
+    IosClassNotificationCenter.open()
+}
+
+fun makeAppController(
+    apiKey: String,
+    projectId: String,
+    databasePath: (String, String) -> String?,
+    diagnostics: Boolean = false,
+): UIViewController {
     val notificationCenter = IosClassNotificationCenter.open()
     val reminders = AttendanceRemindersCoordinator(
         center = notificationCenter,
         preferences = IosReminderPreferencesStore(),
+        diagnostics = diagnostics,
         formatDate = ::formatReminderDate,
+        log = { NSLog("%@", it) },
     )
     return ComposeUIViewController {
         SimplioTheme {
@@ -150,6 +164,7 @@ private fun AccountAttendanceHost(
 ) {
     val scope = rememberCoroutineScope()
     val account = remember(userId) { reminderAccount(userId) }
+    var updatingReminders by remember(account) { mutableStateOf(false) }
     var signingOut by remember { mutableStateOf(false) }
     var signOutFailed by remember { mutableStateOf(false) }
     val client = remember(userId, sessions) {
@@ -181,20 +196,17 @@ private fun AccountAttendanceHost(
         onSignOut = {
             if (!signingOut) {
                 signingOut = true
-                scope.launch {
-                    try {
-                        sessions.signOut()
-                    } catch (_: FirebaseSessionStorageException) {
-                        signOutFailed = true
-                    } finally {
-                        signingOut = false
-                    }
-                }
+                scope.launchSignOut(sessions, { signOutFailed = true }) { signingOut = false }
             }
         },
         reminderSessionId = pendingReminder?.sessionId,
         onReminderHandled = { pendingReminder?.let(reminders::acknowledge) },
-        additionalOptions = { IosReminderMenuOption(reminders, account) },
+        additionalOptions = {
+            IosAttendanceReminderControls(reminders, account, updatingReminders) { enabled ->
+                updatingReminders = true
+                scope.launchReminderToggle(reminders, account, enabled) { updatingReminders = false }
+            }
+        },
     )
     if (signOutFailed) {
         SignOutFailedDialog(onDismiss = { signOutFailed = false })
@@ -210,22 +222,33 @@ private fun formatReminderDate(date: LocalDate): String {
     return formatter.stringFromDate(NSDate.dateWithTimeIntervalSince1970(epochSeconds.toDouble()))
 }
 
-@Suppress("FunctionNaming") // Compose UI functions use PascalCase.
-@Composable
-private fun IosReminderMenuOption(
+private fun CoroutineScope.launchSignOut(
+    sessions: FirebaseSessionManager,
+    onFailed: () -> Unit,
+    onFinished: () -> Unit,
+) {
+    launch {
+        try {
+            sessions.signOut()
+        } catch (_: FirebaseSessionStorageException) {
+            onFailed()
+        } finally {
+            onFinished()
+        }
+    }
+}
+
+private fun CoroutineScope.launchReminderToggle(
     reminders: AttendanceRemindersCoordinator,
     account: String,
+    enabled: Boolean,
+    onFinished: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
-    var updating by remember(account) { mutableStateOf(false) }
-    IosAttendanceReminderControls(reminders, account, updating) { enabled ->
-        updating = true
-        scope.launch {
-            try {
-                reminders.setEnabled(account, enabled)
-            } finally {
-                updating = false
-            }
+    launch {
+        try {
+            reminders.setEnabled(account, enabled)
+        } finally {
+            onFinished()
         }
     }
 }
