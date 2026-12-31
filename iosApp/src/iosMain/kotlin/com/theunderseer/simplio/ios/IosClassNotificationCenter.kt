@@ -25,8 +25,11 @@ import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIApplicationSignificantTimeChangeNotification
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNAuthorizationStatus
 import platform.UserNotifications.UNAuthorizationStatusAuthorized
+import platform.UserNotifications.UNAuthorizationStatusEphemeral
 import platform.UserNotifications.UNAuthorizationStatusNotDetermined
+import platform.UserNotifications.UNAuthorizationStatusProvisional
 import platform.UserNotifications.UNCalendarNotificationTrigger
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotification
@@ -47,6 +50,7 @@ import platform.darwin.NSObject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 private const val REMINDER_PREFIX = "simplio.attendance."
 private const val REMINDER_CATEGORY = "simplio.attendance"
@@ -61,12 +65,7 @@ internal class IosClassNotificationCenter private constructor(private val center
     override suspend fun authorization(): NotificationAuthorization = suspendCancellableCoroutine { continuation ->
         center.getNotificationSettingsWithCompletionHandler { settings ->
             if (!continuation.isActive) return@getNotificationSettingsWithCompletionHandler
-            val status = when (settings?.authorizationStatus) {
-                UNAuthorizationStatusAuthorized -> NotificationAuthorization.ALLOWED
-                UNAuthorizationStatusNotDetermined -> NotificationAuthorization.NOT_DETERMINED
-                else -> NotificationAuthorization.DENIED
-            }
-            continuation.resume(status)
+            continuation.resume(mapAuthorizationStatus(settings?.authorizationStatus))
         }
     }
 
@@ -118,19 +117,7 @@ internal class IosClassNotificationCenter private constructor(private val center
     }
 
     override suspend fun add(notification: ClassNotification, immediately: Boolean) {
-        val content = UNMutableNotificationContent().apply {
-            setTitle(notification.title)
-            setBody(notification.body)
-            setSound(UNNotificationSound.defaultSound())
-            setCategoryIdentifier(REMINDER_CATEGORY)
-            setUserInfo(mapOf(REVISION_KEY to notification.revision))
-        }
-        val trigger = if (!immediately && notification.endsAt > Clock.System.now()) {
-            calendarTrigger(notification.endsAt.epochSeconds)
-        } else {
-            null
-        }
-        val request = UNNotificationRequest.requestWithIdentifier(notification.id, content, trigger)
+        val request = buildNotificationRequest(notification, immediately, Clock.System.now())
         suspendCancellableCoroutine { continuation ->
             center.addNotificationRequest(request) { error ->
                 if (!continuation.isActive) return@addNotificationRequest
@@ -141,20 +128,6 @@ internal class IosClassNotificationCenter private constructor(private val center
                 }
             }
         }
-    }
-
-    private fun calendarTrigger(epochSeconds: Long): UNCalendarNotificationTrigger {
-        val calendar = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian).apply {
-            timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
-        }
-        val date = NSDate.dateWithTimeIntervalSince1970(epochSeconds.toDouble())
-        val units = NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay or
-            NSCalendarUnitHour or NSCalendarUnitMinute or NSCalendarUnitSecond
-        val components = calendar.components(units, fromDate = date).apply {
-            this.calendar = calendar
-            timeZone = calendar.timeZone
-        }
-        return UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = false)
     }
 
     private fun install() {
@@ -226,4 +199,47 @@ internal class IosClassNotificationCenter private constructor(private val center
             instance = it
         }
     }
+}
+
+internal fun mapAuthorizationStatus(status: UNAuthorizationStatus?): NotificationAuthorization = when (status) {
+    UNAuthorizationStatusAuthorized,
+    UNAuthorizationStatusProvisional,
+    UNAuthorizationStatusEphemeral,
+    -> NotificationAuthorization.ALLOWED
+    UNAuthorizationStatusNotDetermined -> NotificationAuthorization.NOT_DETERMINED
+    else -> NotificationAuthorization.DENIED
+}
+
+internal fun buildNotificationRequest(
+    notification: ClassNotification,
+    immediately: Boolean,
+    now: Instant,
+): UNNotificationRequest {
+    val content = UNMutableNotificationContent().apply {
+        setTitle(notification.title)
+        setBody(notification.body)
+        setSound(UNNotificationSound.defaultSound())
+        setCategoryIdentifier(REMINDER_CATEGORY)
+        setUserInfo(mapOf(REVISION_KEY to notification.revision))
+    }
+    val trigger = if (!immediately && notification.endsAt > now) {
+        calendarTrigger(notification.endsAt.epochSeconds)
+    } else {
+        null
+    }
+    return UNNotificationRequest.requestWithIdentifier(notification.id, content, trigger)
+}
+
+private fun calendarTrigger(epochSeconds: Long): UNCalendarNotificationTrigger {
+    val calendar = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian).apply {
+        timeZone = NSTimeZone.timeZoneForSecondsFromGMT(0)
+    }
+    val date = NSDate.dateWithTimeIntervalSince1970(epochSeconds.toDouble())
+    val units = NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay or
+        NSCalendarUnitHour or NSCalendarUnitMinute or NSCalendarUnitSecond
+    val components = calendar.components(units, fromDate = date).apply {
+        this.calendar = calendar
+        timeZone = calendar.timeZone
+    }
+    return UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = false)
 }

@@ -5,6 +5,8 @@ import SwiftUI
 
 @main
 struct SimplioApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
   var body: some Scene {
     WindowGroup {
       SimplioContent()
@@ -13,12 +15,28 @@ struct SimplioApp: App {
   }
 }
 
+private final class AppDelegate: NSObject, UIApplicationDelegate {
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    AppControllerKt.installNotificationCenter()
+    return true
+  }
+}
+
 private struct SimplioContent: UIViewControllerRepresentable {
   func makeUIViewController(context: Context) -> UIViewController {
-    AppControllerKt.makeAppController(
+    #if DEBUG
+      let diagnostics = true
+    #else
+      let diagnostics = false
+    #endif
+    return AppControllerKt.makeAppController(
       apiKey: Bundle.main.object(forInfoDictionaryKey: "FirebaseAPIKey") as? String ?? "",
       projectId: Bundle.main.object(forInfoDictionaryKey: "FirebaseProjectID") as? String ?? "",
-      databasePath: attendanceDatabasePath
+      databasePath: attendanceDatabasePath,
+      diagnostics: diagnostics
     )
   }
 
